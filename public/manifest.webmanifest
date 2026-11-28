@@ -1,0 +1,9 @@
+{
+  "name": "通用工程英语写作 · 精读刷题",
+  "short_name": "工程英语刷题",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f7f5f0",
+  "theme_color": "#1e4e5f",
+  "description": "阅读理解 12 篇、选词填空 11 篇、作文精练 7 题、词汇闪卡与模拟考场（支持离线刷题与大陆高速访问）。"
+}
