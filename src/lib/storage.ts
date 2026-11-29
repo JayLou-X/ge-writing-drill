@@ -15,10 +15,13 @@ export const THEME_KEY = "eng-writing-theme";
 export const FONT_KEY = "eng-writing-font-size";
 export const HIGHLIGHT_KEY = "eng-writing-highlights-v1";
 
+export const OBJECTIVE_BANK_VERSION = 2;
+
 const EMPTY_STORE: StudyStore = {
   reading: {},
   cloze: {},
   objective: {},
+  objectiveVersion: OBJECTIVE_BANK_VERSION,
   wrong: [],
   bookmarks: [],
   drafts: {},
@@ -40,11 +43,25 @@ export function parseStudyStore(raw: unknown): StudyStore | null {
     obj.cloze && typeof obj.cloze === "object" && !Array.isArray(obj.cloze)
       ? (obj.cloze as StudyStore["cloze"])
       : {};
-  const objective =
+  const rawObjective =
     obj.objective && typeof obj.objective === "object" && !Array.isArray(obj.objective)
       ? (obj.objective as Record<string, ObjectiveRecord>)
       : {};
-  const wrong = Array.isArray(obj.wrong) ? (obj.wrong as StudyStore["wrong"]) : [];
+  const rawWrong = Array.isArray(obj.wrong) ? (obj.wrong as StudyStore["wrong"]) : [];
+  const isCurrentObjectiveVersion = obj.objectiveVersion === OBJECTIVE_BANK_VERSION;
+
+  const objective: Record<string, ObjectiveRecord> = {};
+  for (const [qid, rec] of Object.entries(rawObjective)) {
+    if (!isCurrentObjectiveVersion && /^(term|match)/i.test(qid)) {
+      continue;
+    }
+    objective[qid] = rec;
+  }
+
+  const wrong = isCurrentObjectiveVersion
+    ? rawWrong
+    : rawWrong.filter((w) => w.type !== "terms" && w.type !== "matching");
+
   const bookmarks = Array.isArray(obj.bookmarks)
     ? (obj.bookmarks as string[])
     : [];
@@ -63,6 +80,7 @@ export function parseStudyStore(raw: unknown): StudyStore | null {
     reading,
     cloze,
     objective,
+    objectiveVersion: OBJECTIVE_BANK_VERSION,
     wrong,
     bookmarks,
     drafts,
@@ -94,6 +112,7 @@ export function loadStore(): StudyStore {
     reading: {},
     cloze: {},
     objective: {},
+    objectiveVersion: OBJECTIVE_BANK_VERSION,
     wrong: [],
     bookmarks: [],
     drafts: {},

@@ -160,6 +160,7 @@ export interface StudyStore {
   reading: Record<number, ScoreRecord>;
   cloze: Record<number, ScoreRecord>;
   objective?: Record<string, ObjectiveRecord>;
+  objectiveVersion?: number;
   wrong: WrongItem[];
   bookmarks?: string[];
   drafts?: Record<string, WritingDraft>;

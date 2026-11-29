@@ -2261,6 +2261,18 @@ html[data-theme="night"] .chip.active {
   color: var(--ink-prose);
 }
 
+.obj-explain-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 6px;
+}
+
+.obj-explain-meta .btn {
+  margin-left: auto;
+}
+
 .ev-head {
   display: flex;
   align-items: flex-start;

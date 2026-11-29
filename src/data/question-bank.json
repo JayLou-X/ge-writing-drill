@@ -3748,9 +3748,9 @@
       ],
       "bank": [
         {
-          "word": "application",
-          "phonetic": "ˌæpləˈkeɪʃən",
-          "meaning": "应用（application writing 应用文写作）"
+          "word": "potential",
+          "phonetic": "pəˈtɛnʃəl",
+          "meaning": "潜在的"
         },
         {
           "word": "specific",
@@ -3758,9 +3758,14 @@
           "meaning": "特定的"
         },
         {
-          "word": "formally",
-          "phonetic": "ˈfɔrməli",
-          "meaning": "正式地"
+          "word": "format",
+          "phonetic": "ˈfɔrmæt",
+          "meaning": "格式"
+        },
+        {
+          "word": "application",
+          "phonetic": "ˌæpləˈkeɪʃən",
+          "meaning": "应用（application writing 应用文写作）"
         },
         {
           "word": "banquet",
@@ -3768,14 +3773,9 @@
           "meaning": "宴会"
         },
         {
-          "word": "potential",
-          "phonetic": "pəˈtɛnʃəl",
-          "meaning": "潜在的"
-        },
-        {
-          "word": "assessments",
-          "phonetic": "əˈsɛsmənts",
-          "meaning": "评估"
+          "word": "throughout",
+          "phonetic": "θruˈaʊt",
+          "meaning": "贯穿整个……"
         },
         {
           "word": "negotiate",
@@ -3783,32 +3783,32 @@
           "meaning": "谈判，商议"
         },
         {
+          "word": "formally",
+          "phonetic": "ˈfɔrməli",
+          "meaning": "正式地"
+        },
+        {
           "word": "conduct",
           "phonetic": "kənˈdʌkt",
           "meaning": "开展，实施"
         },
         {
-          "word": "throughout",
-          "phonetic": "θruˈaʊt",
-          "meaning": "贯穿整个……"
-        },
-        {
-          "word": "format",
-          "phonetic": "ˈfɔrmæt",
-          "meaning": "格式"
+          "word": "assessments",
+          "phonetic": "əˈsɛsmənts",
+          "meaning": "评估"
         }
       ],
       "meaning": {
-        "application": "应用（application writing 应用文写作）",
-        "specific": "特定的",
-        "formally": "正式地",
-        "banquet": "宴会",
         "potential": "潜在的",
-        "assessments": "评估",
-        "negotiate": "谈判，商议",
-        "conduct": "开展，实施",
+        "specific": "特定的",
+        "format": "格式",
+        "application": "应用（application writing 应用文写作）",
+        "banquet": "宴会",
         "throughout": "贯穿整个……",
-        "format": "格式"
+        "negotiate": "谈判，商议",
+        "formally": "正式地",
+        "conduct": "开展，实施",
+        "assessments": "评估"
       }
     },
     {
@@ -3839,34 +3839,19 @@
       ],
       "bank": [
         {
-          "word": "official",
-          "phonetic": "əˈfɪʃəl",
-          "meaning": "正式的"
-        },
-        {
-          "word": "factual",
-          "phonetic": "ˈfæktʃuəl",
-          "meaning": "基于事实的"
-        },
-        {
-          "word": "transparent",
-          "phonetic": "trænˈspærənt",
-          "meaning": "透明的"
-        },
-        {
-          "word": "transcript",
-          "phonetic": "ˈtrænskrɪpt",
-          "meaning": "书面记录"
-        },
-        {
-          "word": "actions",
-          "phonetic": "ˈækʃənz",
-          "meaning": "行动，举措"
+          "word": "project",
+          "phonetic": "ˈprɑdʒɛkt",
+          "meaning": "项目（作定语）"
         },
         {
           "word": "record",
           "phonetic": "rɪˈkɔrd",
           "meaning": "记录（动词）"
+        },
+        {
+          "word": "transcript",
+          "phonetic": "ˈtrænskrɪpt",
+          "meaning": "书面记录"
         },
         {
           "word": "ensure",
@@ -3879,27 +3864,42 @@
           "meaning": "出席"
         },
         {
+          "word": "factual",
+          "phonetic": "ˈfæktʃuəl",
+          "meaning": "基于事实的"
+        },
+        {
+          "word": "actions",
+          "phonetic": "ˈækʃənz",
+          "meaning": "行动，举措"
+        },
+        {
+          "word": "official",
+          "phonetic": "əˈfɪʃəl",
+          "meaning": "正式的"
+        },
+        {
+          "word": "transparent",
+          "phonetic": "trænˈspærənt",
+          "meaning": "透明的"
+        },
+        {
           "word": "track",
           "phonetic": "træk",
           "meaning": "追踪"
-        },
-        {
-          "word": "project",
-          "phonetic": "ˈprɑdʒɛkt",
-          "meaning": "项目（作定语）"
         }
       ],
       "meaning": {
-        "official": "正式的",
-        "factual": "基于事实的",
-        "transparent": "透明的",
-        "transcript": "书面记录",
-        "actions": "行动，举措",
+        "project": "项目（作定语）",
         "record": "记录（动词）",
+        "transcript": "书面记录",
         "ensure": "确保",
         "attends": "出席",
-        "track": "追踪",
-        "project": "项目（作定语）"
+        "factual": "基于事实的",
+        "actions": "行动，举措",
+        "official": "正式的",
+        "transparent": "透明的",
+        "track": "追踪"
       }
     },
     {
@@ -3930,44 +3930,9 @@
       ],
       "bank": [
         {
-          "word": "outlines",
-          "phonetic": "ˈaʊtlaɪnz",
-          "meaning": "概要，框架"
-        },
-        {
           "word": "accord",
           "phonetic": "əˈkɔrd",
           "meaning": "协议，共识"
-        },
-        {
-          "word": "legal",
-          "phonetic": "ˈliːɡəl",
-          "meaning": "法律的"
-        },
-        {
-          "word": "binding",
-          "phonetic": "ˈbaɪndɪŋ",
-          "meaning": "有约束力的"
-        },
-        {
-          "word": "obligations",
-          "phonetic": "ˌɑbləˈɡeɪʃənz",
-          "meaning": "义务"
-        },
-        {
-          "word": "proof",
-          "phonetic": "pruːf",
-          "meaning": "证明"
-        },
-        {
-          "word": "whatever",
-          "phonetic": "wʌtˈɛvɚ",
-          "meaning": "任何……，无论什么"
-        },
-        {
-          "word": "advance",
-          "phonetic": "ədˈvæns",
-          "meaning": "推进"
         },
         {
           "word": "foundation",
@@ -3975,22 +3940,57 @@
           "meaning": "基础"
         },
         {
+          "word": "whatever",
+          "phonetic": "wʌtˈɛvɚ",
+          "meaning": "任何……，无论什么"
+        },
+        {
+          "word": "proof",
+          "phonetic": "pruːf",
+          "meaning": "证明"
+        },
+        {
+          "word": "obligations",
+          "phonetic": "ˌɑbləˈɡeɪʃənz",
+          "meaning": "义务"
+        },
+        {
           "word": "signing",
           "phonetic": "ˈsaɪnɪŋ",
           "meaning": "签署"
+        },
+        {
+          "word": "binding",
+          "phonetic": "ˈbaɪndɪŋ",
+          "meaning": "有约束力的"
+        },
+        {
+          "word": "outlines",
+          "phonetic": "ˈaʊtlaɪnz",
+          "meaning": "概要，框架"
+        },
+        {
+          "word": "legal",
+          "phonetic": "ˈliːɡəl",
+          "meaning": "法律的"
+        },
+        {
+          "word": "advance",
+          "phonetic": "ədˈvæns",
+          "meaning": "推进"
         }
       ],
       "meaning": {
-        "outlines": "概要，框架",
         "accord": "协议，共识",
-        "legal": "法律的",
-        "binding": "有约束力的",
-        "obligations": "义务",
-        "proof": "证明",
-        "whatever": "任何……，无论什么",
-        "advance": "推进",
         "foundation": "基础",
-        "signing": "签署"
+        "whatever": "任何……，无论什么",
+        "proof": "证明",
+        "obligations": "义务",
+        "signing": "签署",
+        "binding": "有约束力的",
+        "outlines": "概要，框架",
+        "legal": "法律的",
+        "advance": "推进"
       }
     },
     {
@@ -4021,29 +4021,9 @@
       ],
       "bank": [
         {
-          "word": "formal",
-          "phonetic": "ˈfɔrməl",
-          "meaning": "正式的"
-        },
-        {
-          "word": "summarizes",
-          "phonetic": "ˈsʌməraɪzɪz",
-          "meaning": "概括，总结"
-        },
-        {
-          "word": "issued",
-          "phonetic": "ˈɪʃuːd",
-          "meaning": "出具，发布"
-        },
-        {
-          "word": "employed",
-          "phonetic": "ɪmˈplɔɪd",
-          "meaning": "受聘的"
-        },
-        {
-          "word": "analyse",
-          "phonetic": "ˈænəlaɪz",
-          "meaning": "分析"
+          "word": "trigger",
+          "phonetic": "ˈtrɪɡɚ",
+          "meaning": "诱因，触发因素"
         },
         {
           "word": "impact",
@@ -4051,9 +4031,24 @@
           "meaning": "影响"
         },
         {
-          "word": "employer",
-          "phonetic": "ɪmˈplɔɪɚ",
-          "meaning": "雇主，业主"
+          "word": "analyse",
+          "phonetic": "ˈænəlaɪz",
+          "meaning": "分析"
+        },
+        {
+          "word": "formal",
+          "phonetic": "ˈfɔrməl",
+          "meaning": "正式的"
+        },
+        {
+          "word": "issued",
+          "phonetic": "ˈɪʃuːd",
+          "meaning": "出具，发布"
+        },
+        {
+          "word": "summarizes",
+          "phonetic": "ˈsʌməraɪzɪz",
+          "meaning": "概括，总结"
         },
         {
           "word": "decisions",
@@ -4061,27 +4056,32 @@
           "meaning": "决定，决策"
         },
         {
-          "word": "trigger",
-          "phonetic": "ˈtrɪɡɚ",
-          "meaning": "诱因，触发因素"
+          "word": "employer",
+          "phonetic": "ɪmˈplɔɪɚ",
+          "meaning": "雇主，业主"
         },
         {
           "word": "investments",
           "phonetic": "ɪnˈvɛstmənts",
           "meaning": "投资"
+        },
+        {
+          "word": "employed",
+          "phonetic": "ɪmˈplɔɪd",
+          "meaning": "受聘的"
         }
       ],
       "meaning": {
-        "formal": "正式的",
-        "summarizes": "概括，总结",
-        "issued": "出具，发布",
-        "employed": "受聘的",
-        "analyse": "分析",
-        "impact": "影响",
-        "employer": "雇主，业主",
-        "decisions": "决定，决策",
         "trigger": "诱因，触发因素",
-        "investments": "投资"
+        "impact": "影响",
+        "analyse": "分析",
+        "formal": "正式的",
+        "issued": "出具，发布",
+        "summarizes": "概括，总结",
+        "decisions": "决定，决策",
+        "employer": "雇主，业主",
+        "investments": "投资",
+        "employed": "受聘的"
       }
     },
     {
@@ -4112,14 +4112,19 @@
       ],
       "bank": [
         {
-          "word": "advertisement",
-          "phonetic": "ˌædvɚˈtaɪzmənt",
-          "meaning": "广告，公告"
-        },
-        {
           "word": "submit",
           "phonetic": "səbˈmɪt",
           "meaning": "提交"
+        },
+        {
+          "word": "described",
+          "phonetic": "dɪˈskraɪbd",
+          "meaning": "所描述的"
+        },
+        {
+          "word": "respond",
+          "phonetic": "rɪˈspɑnd",
+          "meaning": "响应，符合（respond to）"
         },
         {
           "word": "published",
@@ -4137,42 +4142,37 @@
           "meaning": "渴望的（desirous of）"
         },
         {
-          "word": "nature",
-          "phonetic": "ˈneɪtʃɚ",
-          "meaning": "性质"
-        },
-        {
           "word": "interested",
           "phonetic": "ˈɪntrəstɪd",
           "meaning": "感兴趣的"
         },
         {
-          "word": "described",
-          "phonetic": "dɪˈskraɪbd",
-          "meaning": "所描述的"
-        },
-        {
-          "word": "respond",
-          "phonetic": "rɪˈspɑnd",
-          "meaning": "响应，符合（respond to）"
+          "word": "advertisement",
+          "phonetic": "ˌædvɚˈtaɪzmənt",
+          "meaning": "广告，公告"
         },
         {
           "word": "adopted",
           "phonetic": "əˈdɑptɪd",
           "meaning": "被采用"
+        },
+        {
+          "word": "nature",
+          "phonetic": "ˈneɪtʃɚ",
+          "meaning": "性质"
         }
       ],
       "meaning": {
-        "advertisement": "广告，公告",
         "submit": "提交",
+        "described": "所描述的",
+        "respond": "响应，符合（respond to）",
         "published": "刊登，发布",
         "attract": "吸引",
         "desirous": "渴望的（desirous of）",
-        "nature": "性质",
         "interested": "感兴趣的",
-        "described": "所描述的",
-        "respond": "响应，符合（respond to）",
-        "adopted": "被采用"
+        "advertisement": "广告，公告",
+        "adopted": "被采用",
+        "nature": "性质"
       }
     }
   ],
@@ -4206,14 +4206,34 @@
       ],
       "bank": [
         {
+          "word": "embrace",
+          "phonetic": "ɪmˈbreɪs",
+          "meaning": "接受，认同"
+        },
+        {
+          "word": "prior",
+          "phonetic": "ˈpraɪɚ",
+          "meaning": "在……之前（prior to）"
+        },
+        {
           "word": "obsessed",
           "phonetic": "əbˈsɛst",
           "meaning": "着迷的"
         },
         {
+          "word": "emotional",
+          "phonetic": "ɪˈmoʊʃənəl",
+          "meaning": "情感上的"
+        },
+        {
           "word": "clue",
           "phonetic": "kluː",
           "meaning": "线索，头绪"
+        },
+        {
+          "word": "capture",
+          "phonetic": "ˈkæptʃɚ",
+          "meaning": "拍摄、记录"
         },
         {
           "word": "settle",
@@ -4226,47 +4246,27 @@
           "meaning": "短途旅行"
         },
         {
-          "word": "emotional",
-          "phonetic": "ɪˈmoʊʃənəl",
-          "meaning": "情感上的"
-        },
-        {
-          "word": "saved",
-          "phonetic": "seɪvd",
-          "meaning": "积攒的（saved up）"
-        },
-        {
           "word": "stressed",
           "phonetic": "strɛst",
           "meaning": "紧张的（stressed out）"
         },
         {
-          "word": "capture",
-          "phonetic": "ˈkæptʃɚ",
-          "meaning": "拍摄、记录"
-        },
-        {
-          "word": "prior",
-          "phonetic": "ˈpraɪɚ",
-          "meaning": "在……之前（prior to）"
-        },
-        {
-          "word": "embrace",
-          "phonetic": "ɪmˈbreɪs",
-          "meaning": "接受，认同"
+          "word": "saved",
+          "phonetic": "seɪvd",
+          "meaning": "积攒的（saved up）"
         }
       ],
       "meaning": {
+        "embrace": "接受，认同",
+        "prior": "在……之前（prior to）",
         "obsessed": "着迷的",
+        "emotional": "情感上的",
         "clue": "线索，头绪",
+        "capture": "拍摄、记录",
         "settle": "安顿下来（settle down）",
         "excursions": "短途旅行",
-        "emotional": "情感上的",
-        "saved": "积攒的（saved up）",
         "stressed": "紧张的（stressed out）",
-        "capture": "拍摄、记录",
-        "prior": "在……之前（prior to）",
-        "embrace": "接受，认同"
+        "saved": "积攒的（saved up）"
       }
     },
     {
@@ -4303,6 +4303,16 @@
           "meaning": "满足的（be content with）"
         },
         {
+          "word": "advocate",
+          "phonetic": "ˈædvəkeɪt",
+          "meaning": "提倡"
+        },
+        {
+          "word": "core",
+          "phonetic": "kɔr",
+          "meaning": "核心"
+        },
+        {
           "word": "luxury",
           "phonetic": "ˈlʌkʃəri",
           "meaning": "奢侈的"
@@ -4318,19 +4328,14 @@
           "meaning": "赶上，攀比（keeping up with）"
         },
         {
-          "word": "open",
-          "phonetic": "ˈoʊpən",
-          "meaning": "开放、放宽（open up）"
-        },
-        {
           "word": "cycle",
           "phonetic": "ˈsaɪkəl",
           "meaning": "循环"
         },
         {
-          "word": "strive",
-          "phonetic": "straɪv",
-          "meaning": "努力争取（strive for）"
+          "word": "open",
+          "phonetic": "ˈoʊpən",
+          "meaning": "开放、放宽（open up）"
         },
         {
           "word": "sake",
@@ -4338,27 +4343,22 @@
           "meaning": "目的（for the sake of 为了）"
         },
         {
-          "word": "core",
-          "phonetic": "kɔr",
-          "meaning": "核心"
-        },
-        {
-          "word": "advocate",
-          "phonetic": "ˈædvəkeɪt",
-          "meaning": "提倡"
+          "word": "strive",
+          "phonetic": "straɪv",
+          "meaning": "努力争取（strive for）"
         }
       ],
       "meaning": {
         "content": "满足的（be content with）",
+        "advocate": "提倡",
+        "core": "核心",
         "luxury": "奢侈的",
         "websites": "网站",
         "keeping": "赶上，攀比（keeping up with）",
-        "open": "开放、放宽（open up）",
         "cycle": "循环",
-        "strive": "努力争取（strive for）",
+        "open": "开放、放宽（open up）",
         "sake": "目的（for the sake of 为了）",
-        "core": "核心",
-        "advocate": "提倡"
+        "strive": "努力争取（strive for）"
       }
     },
     {
@@ -4390,39 +4390,9 @@
       ],
       "bank": [
         {
-          "word": "spurred",
-          "phonetic": "spɝːd",
-          "meaning": "激励了，促使了"
-        },
-        {
-          "word": "basis",
-          "phonetic": "ˈbeɪsɪs",
-          "meaning": "基础"
-        },
-        {
-          "word": "ignited",
-          "phonetic": "ɪɡˈnaɪtɪd",
-          "meaning": "点燃了，激发了"
-        },
-        {
-          "word": "overdue",
-          "phonetic": "ˌoʊvɚˈduː",
-          "meaning": "早就应该做的"
-        },
-        {
-          "word": "embarked",
-          "phonetic": "ɪmˈbɑrkt",
-          "meaning": "开始，从事（embarked on）"
-        },
-        {
-          "word": "intense",
-          "phonetic": "ɪnˈtɛns",
-          "meaning": "强烈的"
-        },
-        {
-          "word": "jointly",
-          "phonetic": "ˈdʒɔɪntli",
-          "meaning": "共同地"
+          "word": "obscure",
+          "phonetic": "əbˈskjʊr",
+          "meaning": "晦涩的"
         },
         {
           "word": "short",
@@ -4435,22 +4405,52 @@
           "meaning": "手段（by means of 借助）"
         },
         {
-          "word": "obscure",
-          "phonetic": "əbˈskjʊr",
-          "meaning": "晦涩的"
+          "word": "overdue",
+          "phonetic": "ˌoʊvɚˈduː",
+          "meaning": "早就应该做的"
+        },
+        {
+          "word": "spurred",
+          "phonetic": "spɝːd",
+          "meaning": "激励了，促使了"
+        },
+        {
+          "word": "embarked",
+          "phonetic": "ɪmˈbɑrkt",
+          "meaning": "开始，从事（embarked on）"
+        },
+        {
+          "word": "ignited",
+          "phonetic": "ɪɡˈnaɪtɪd",
+          "meaning": "点燃了，激发了"
+        },
+        {
+          "word": "jointly",
+          "phonetic": "ˈdʒɔɪntli",
+          "meaning": "共同地"
+        },
+        {
+          "word": "basis",
+          "phonetic": "ˈbeɪsɪs",
+          "meaning": "基础"
+        },
+        {
+          "word": "intense",
+          "phonetic": "ɪnˈtɛns",
+          "meaning": "强烈的"
         }
       ],
       "meaning": {
-        "spurred": "激励了，促使了",
-        "basis": "基础",
-        "ignited": "点燃了，激发了",
-        "overdue": "早就应该做的",
-        "embarked": "开始，从事（embarked on）",
-        "intense": "强烈的",
-        "jointly": "共同地",
+        "obscure": "晦涩的",
         "short": "差一点（nothing short of 意为十足的）",
         "means": "手段（by means of 借助）",
-        "obscure": "晦涩的"
+        "overdue": "早就应该做的",
+        "spurred": "激励了，促使了",
+        "embarked": "开始，从事（embarked on）",
+        "ignited": "点燃了，激发了",
+        "jointly": "共同地",
+        "basis": "基础",
+        "intense": "强烈的"
       }
     },
     {
@@ -4482,14 +4482,14 @@
       ],
       "bank": [
         {
+          "word": "exceeds",
+          "phonetic": "ɪkˈsiːdz",
+          "meaning": "超出"
+        },
+        {
           "word": "obligation",
           "phonetic": "ˌɑbləˈɡeɪʃən",
           "meaning": "义务"
-        },
-        {
-          "word": "adolescence",
-          "phonetic": "ˌædəˈlɛsəns",
-          "meaning": "青春期"
         },
         {
           "word": "identify",
@@ -4497,19 +4497,24 @@
           "meaning": "认定"
         },
         {
-          "word": "exceeds",
-          "phonetic": "ɪkˈsiːdz",
-          "meaning": "超出"
+          "word": "anticipate",
+          "phonetic": "ænˈtɪsəpeɪt",
+          "meaning": "预料到"
         },
         {
-          "word": "identity",
-          "phonetic": "aɪˈdɛntəti",
-          "meaning": "自我认同"
+          "word": "stable",
+          "phonetic": "ˈsteɪbəl",
+          "meaning": "稳定的"
         },
         {
           "word": "independently",
           "phonetic": "ˌɪndɪˈpɛndəntli",
           "meaning": "独立地"
+        },
+        {
+          "word": "identity",
+          "phonetic": "aɪˈdɛntəti",
+          "meaning": "自我认同"
         },
         {
           "word": "typical",
@@ -4522,27 +4527,22 @@
           "meaning": "开始显现的（emerging adulthood 成年初显期）"
         },
         {
-          "word": "stable",
-          "phonetic": "ˈsteɪbəl",
-          "meaning": "稳定的"
-        },
-        {
-          "word": "anticipate",
-          "phonetic": "ænˈtɪsəpeɪt",
-          "meaning": "预料到"
+          "word": "adolescence",
+          "phonetic": "ˌædəˈlɛsəns",
+          "meaning": "青春期"
         }
       ],
       "meaning": {
-        "obligation": "义务",
-        "adolescence": "青春期",
-        "identify": "认定",
         "exceeds": "超出",
-        "identity": "自我认同",
+        "obligation": "义务",
+        "identify": "认定",
+        "anticipate": "预料到",
+        "stable": "稳定的",
         "independently": "独立地",
+        "identity": "自我认同",
         "typical": "典型的",
         "emerging": "开始显现的（emerging adulthood 成年初显期）",
-        "stable": "稳定的",
-        "anticipate": "预料到"
+        "adolescence": "青春期"
       }
     },
     {
@@ -4574,9 +4574,9 @@
       ],
       "bank": [
         {
-          "word": "breakthroughs",
-          "phonetic": "ˈbreɪkθruːz",
-          "meaning": "突破"
+          "word": "tackle",
+          "phonetic": "ˈtækəl",
+          "meaning": "着手解决"
         },
         {
           "word": "adjusting",
@@ -4584,19 +4584,14 @@
           "meaning": "调节"
         },
         {
+          "word": "processes",
+          "phonetic": "ˈprɑsɛsɪz",
+          "meaning": "处理"
+        },
+        {
           "word": "forefront",
           "phonetic": "ˈfɔrfrʌnt",
           "meaning": "前沿"
-        },
-        {
-          "word": "installed",
-          "phonetic": "ɪnˈstɔld",
-          "meaning": "安装的"
-        },
-        {
-          "word": "artificial",
-          "phonetic": "ˌɑrtəˈfɪʃəl",
-          "meaning": "人工的"
         },
         {
           "word": "originated",
@@ -4609,32 +4604,37 @@
           "meaning": "直觉"
         },
         {
+          "word": "breakthroughs",
+          "phonetic": "ˈbreɪkθruːz",
+          "meaning": "突破"
+        },
+        {
+          "word": "artificial",
+          "phonetic": "ˌɑrtəˈfɪʃəl",
+          "meaning": "人工的"
+        },
+        {
           "word": "input",
           "phonetic": "ˈɪnpʊt",
           "meaning": "输入，介入"
         },
         {
-          "word": "tackle",
-          "phonetic": "ˈtækəl",
-          "meaning": "着手解决"
-        },
-        {
-          "word": "processes",
-          "phonetic": "ˈprɑsɛsɪz",
-          "meaning": "处理"
+          "word": "installed",
+          "phonetic": "ɪnˈstɔld",
+          "meaning": "安装的"
         }
       ],
       "meaning": {
-        "breakthroughs": "突破",
+        "tackle": "着手解决",
         "adjusting": "调节",
+        "processes": "处理",
         "forefront": "前沿",
-        "installed": "安装的",
-        "artificial": "人工的",
         "originated": "起源于（originated from）",
         "intuition": "直觉",
+        "breakthroughs": "突破",
+        "artificial": "人工的",
         "input": "输入，介入",
-        "tackle": "着手解决",
-        "processes": "处理"
+        "installed": "安装的"
       }
     },
     {
@@ -4666,9 +4666,9 @@
       ],
       "bank": [
         {
-          "word": "nightmare",
-          "phonetic": "ˈnaɪtmɛr",
-          "meaning": "噩梦"
+          "word": "Nevertheless",
+          "phonetic": "ˌnɛvɚðəˈlɛs",
+          "meaning": "尽管如此"
         },
         {
           "word": "abandoning",
@@ -4676,14 +4676,9 @@
           "meaning": "抛弃"
         },
         {
-          "word": "deny",
-          "phonetic": "dɪˈnaɪ",
-          "meaning": "否认"
-        },
-        {
-          "word": "stumbled",
-          "phonetic": "ˈstʌmbəld",
-          "meaning": "偶遇，碰巧发现（stumbled on）"
+          "word": "responsible",
+          "phonetic": "rɪˈspɑnsəbəl",
+          "meaning": "负责的（be responsible for 在文中指救人有功）"
         },
         {
           "word": "response",
@@ -4691,19 +4686,14 @@
           "meaning": "回应"
         },
         {
-          "word": "responsible",
-          "phonetic": "rɪˈspɑnsəbəl",
-          "meaning": "负责的（be responsible for 在文中指救人有功）"
+          "word": "inadequately",
+          "phonetic": "ɪnˈædɪkwətli",
+          "meaning": "不充分地（穿得不够保暖）"
         },
         {
-          "word": "latter",
-          "phonetic": "ˈlætɚ",
-          "meaning": "后者"
-        },
-        {
-          "word": "Nevertheless",
-          "phonetic": "ˌnɛvɚðəˈlɛs",
-          "meaning": "尽管如此"
+          "word": "stumbled",
+          "phonetic": "ˈstʌmbəld",
+          "meaning": "偶遇，碰巧发现（stumbled on）"
         },
         {
           "word": "recommendation",
@@ -4711,22 +4701,32 @@
           "meaning": "建议"
         },
         {
-          "word": "inadequately",
-          "phonetic": "ɪnˈædɪkwətli",
-          "meaning": "不充分地（穿得不够保暖）"
+          "word": "deny",
+          "phonetic": "dɪˈnaɪ",
+          "meaning": "否认"
+        },
+        {
+          "word": "nightmare",
+          "phonetic": "ˈnaɪtmɛr",
+          "meaning": "噩梦"
+        },
+        {
+          "word": "latter",
+          "phonetic": "ˈlætɚ",
+          "meaning": "后者"
         }
       ],
       "meaning": {
-        "nightmare": "噩梦",
-        "abandoning": "抛弃",
-        "deny": "否认",
-        "stumbled": "偶遇，碰巧发现（stumbled on）",
-        "response": "回应",
-        "responsible": "负责的（be responsible for 在文中指救人有功）",
-        "latter": "后者",
         "Nevertheless": "尽管如此",
+        "abandoning": "抛弃",
+        "responsible": "负责的（be responsible for 在文中指救人有功）",
+        "response": "回应",
+        "inadequately": "不充分地（穿得不够保暖）",
+        "stumbled": "偶遇，碰巧发现（stumbled on）",
         "recommendation": "建议",
-        "inadequately": "不充分地（穿得不够保暖）"
+        "deny": "否认",
+        "nightmare": "噩梦",
+        "latter": "后者"
       }
     },
     {
@@ -4763,9 +4763,14 @@
           "meaning": "怀疑"
         },
         {
-          "word": "normally",
-          "phonetic": "ˈnɔrməli",
-          "meaning": "通常"
+          "word": "readily",
+          "phonetic": "ˈrɛdəli",
+          "meaning": "轻松地，容易地"
+        },
+        {
+          "word": "regard",
+          "phonetic": "rɪˈɡɑrd",
+          "meaning": "关于（with regard to）"
         },
         {
           "word": "circle",
@@ -4778,14 +4783,19 @@
           "meaning": "交换"
         },
         {
-          "word": "regard",
-          "phonetic": "rɪˈɡɑrd",
-          "meaning": "关于（with regard to）"
-        },
-        {
           "word": "embarrassment",
           "phonetic": "ɪmˈbærəsmənt",
           "meaning": "尴尬"
+        },
+        {
+          "word": "hostesses",
+          "phonetic": "ˈhoʊstəsɪz",
+          "meaning": "女主人"
+        },
+        {
+          "word": "normally",
+          "phonetic": "ˈnɔrməli",
+          "meaning": "通常"
         },
         {
           "word": "withhold",
@@ -4796,29 +4806,19 @@
           "word": "recipient",
           "phonetic": "rɪˈsɪpiənt",
           "meaning": "接收者，收礼人"
-        },
-        {
-          "word": "readily",
-          "phonetic": "ˈrɛdəli",
-          "meaning": "轻松地，容易地"
-        },
-        {
-          "word": "hostesses",
-          "phonetic": "ˈhoʊstəsɪz",
-          "meaning": "女主人"
         }
       ],
       "meaning": {
         "suspicion": "怀疑",
-        "normally": "通常",
+        "readily": "轻松地，容易地",
+        "regard": "关于（with regard to）",
         "circle": "交际圈，范围",
         "exchange": "交换",
-        "regard": "关于（with regard to）",
         "embarrassment": "尴尬",
+        "hostesses": "女主人",
+        "normally": "通常",
         "withhold": "不给予",
-        "recipient": "接收者，收礼人",
-        "readily": "轻松地，容易地",
-        "hostesses": "女主人"
+        "recipient": "接收者，收礼人"
       }
     },
     {
@@ -4850,29 +4850,9 @@
       ],
       "bank": [
         {
-          "word": "characteristics",
-          "phonetic": "ˌkærəktəˈrɪstɪks",
-          "meaning": "特征"
-        },
-        {
-          "word": "annoyance",
-          "phonetic": "əˈnɔɪəns",
-          "meaning": "烦恼"
-        },
-        {
           "word": "medium",
           "phonetic": "ˈmiːdiəm",
           "meaning": "媒介"
-        },
-        {
-          "word": "indefinitely",
-          "phonetic": "ɪnˈdɛfənətli",
-          "meaning": "无限期地"
-        },
-        {
-          "word": "otherwise",
-          "phonetic": "ˈʌðɚwaɪz",
-          "meaning": "否则，在其他情况下"
         },
         {
           "word": "conveniently",
@@ -4880,14 +4860,24 @@
           "meaning": "便捷地"
         },
         {
-          "word": "interruptions",
-          "phonetic": "ˌɪntəˈrʌpʃənz",
-          "meaning": "打断"
+          "word": "otherwise",
+          "phonetic": "ˈʌðɚwaɪz",
+          "meaning": "否则，在其他情况下"
         },
         {
-          "word": "comparison",
-          "phonetic": "kəmˈpærəsən",
-          "meaning": "比较（in comparison to 与……相比）"
+          "word": "characteristics",
+          "phonetic": "ˌkærəktəˈrɪstɪks",
+          "meaning": "特征"
+        },
+        {
+          "word": "indefinitely",
+          "phonetic": "ɪnˈdɛfənətli",
+          "meaning": "无限期地"
+        },
+        {
+          "word": "inflection",
+          "phonetic": "ɪnˈflɛkʃən",
+          "meaning": "语调变化"
         },
         {
           "word": "minimum",
@@ -4895,22 +4885,32 @@
           "meaning": "最小的"
         },
         {
-          "word": "inflection",
-          "phonetic": "ɪnˈflɛkʃən",
-          "meaning": "语调变化"
+          "word": "comparison",
+          "phonetic": "kəmˈpærəsən",
+          "meaning": "比较（in comparison to 与……相比）"
+        },
+        {
+          "word": "annoyance",
+          "phonetic": "əˈnɔɪəns",
+          "meaning": "烦恼"
+        },
+        {
+          "word": "interruptions",
+          "phonetic": "ˌɪntəˈrʌpʃənz",
+          "meaning": "打断"
         }
       ],
       "meaning": {
-        "characteristics": "特征",
-        "annoyance": "烦恼",
         "medium": "媒介",
-        "indefinitely": "无限期地",
-        "otherwise": "否则，在其他情况下",
         "conveniently": "便捷地",
-        "interruptions": "打断",
-        "comparison": "比较（in comparison to 与……相比）",
+        "otherwise": "否则，在其他情况下",
+        "characteristics": "特征",
+        "indefinitely": "无限期地",
+        "inflection": "语调变化",
         "minimum": "最小的",
-        "inflection": "语调变化"
+        "comparison": "比较（in comparison to 与……相比）",
+        "annoyance": "烦恼",
+        "interruptions": "打断"
       }
     },
     {
@@ -4942,24 +4942,14 @@
       ],
       "bank": [
         {
-          "word": "available",
-          "phonetic": "əˈveɪləbəl",
-          "meaning": "可使用的"
-        },
-        {
-          "word": "devices",
-          "phonetic": "dɪˈvaɪsɪz",
-          "meaning": "装置"
-        },
-        {
           "word": "perceptions",
           "phonetic": "pɚˈsɛpʃənz",
           "meaning": "感知"
         },
         {
-          "word": "fraction",
-          "phonetic": "ˈfrækʃən",
-          "meaning": "一小部分"
+          "word": "available",
+          "phonetic": "əˈveɪləbəl",
+          "meaning": "可使用的"
         },
         {
           "word": "suspicious",
@@ -4967,9 +4957,19 @@
           "meaning": "可疑的"
         },
         {
+          "word": "combinations",
+          "phonetic": "ˌkɑmbəˈneɪʃənz",
+          "meaning": "组合"
+        },
+        {
           "word": "defined",
           "phonetic": "dɪˈfaɪnd",
           "meaning": "被定义（defined as 被定义为）"
+        },
+        {
+          "word": "fraction",
+          "phonetic": "ˈfrækʃən",
+          "meaning": "一小部分"
         },
         {
           "word": "instant-access",
@@ -4977,32 +4977,32 @@
           "meaning": "即时存取的"
         },
         {
-          "word": "typically",
-          "phonetic": "ˈtɪpɪkli",
-          "meaning": "通常地"
-        },
-        {
-          "word": "combinations",
-          "phonetic": "ˌkɑmbəˈneɪʃənz",
-          "meaning": "组合"
-        },
-        {
           "word": "swing",
           "phonetic": "swɪŋ",
           "meaning": "挥动"
+        },
+        {
+          "word": "devices",
+          "phonetic": "dɪˈvaɪsɪz",
+          "meaning": "装置"
+        },
+        {
+          "word": "typically",
+          "phonetic": "ˈtɪpɪkli",
+          "meaning": "通常地"
         }
       ],
       "meaning": {
-        "available": "可使用的",
-        "devices": "装置",
         "perceptions": "感知",
-        "fraction": "一小部分",
+        "available": "可使用的",
         "suspicious": "可疑的",
-        "defined": "被定义（defined as 被定义为）",
-        "instant-access": "即时存取的",
-        "typically": "通常地",
         "combinations": "组合",
-        "swing": "挥动"
+        "defined": "被定义（defined as 被定义为）",
+        "fraction": "一小部分",
+        "instant-access": "即时存取的",
+        "swing": "挥动",
+        "devices": "装置",
+        "typically": "通常地"
       }
     },
     {
@@ -5034,14 +5034,9 @@
       ],
       "bank": [
         {
-          "word": "covering",
-          "phonetic": "ˈkʌvərɪŋ",
-          "meaning": "覆盖的"
-        },
-        {
-          "word": "vessels",
-          "phonetic": "ˈvɛsəlz",
-          "meaning": "管道（blood vessels 血管）"
+          "word": "mirrors",
+          "phonetic": "ˈmɪrɚz",
+          "meaning": "反映"
         },
         {
           "word": "appreciated",
@@ -5049,24 +5044,14 @@
           "meaning": "受到重视"
         },
         {
-          "word": "amount",
-          "phonetic": "əˈmaʊnt",
-          "meaning": "数量，含量"
-        },
-        {
           "word": "normal",
           "phonetic": "ˈnɔrməl",
           "meaning": "正常的"
         },
         {
-          "word": "mirrors",
-          "phonetic": "ˈmɪrɚz",
-          "meaning": "反映"
-        },
-        {
-          "word": "widest",
-          "phonetic": "ˈwaɪdəst",
-          "meaning": "最宽的、最大的"
+          "word": "existence",
+          "phonetic": "ɪɡˈzɪstəns",
+          "meaning": "存在（in existence 现存的）"
         },
         {
           "word": "regulates",
@@ -5074,27 +5059,42 @@
           "meaning": "调节"
         },
         {
+          "word": "covering",
+          "phonetic": "ˈkʌvərɪŋ",
+          "meaning": "覆盖的"
+        },
+        {
+          "word": "amount",
+          "phonetic": "əˈmaʊnt",
+          "meaning": "数量，含量"
+        },
+        {
+          "word": "vessels",
+          "phonetic": "ˈvɛsəlz",
+          "meaning": "管道（blood vessels 血管）"
+        },
+        {
           "word": "variations",
           "phonetic": "ˌvɛriˈeɪʃənz",
           "meaning": "差异、变化"
         },
         {
-          "word": "existence",
-          "phonetic": "ɪɡˈzɪstəns",
-          "meaning": "存在（in existence 现存的）"
+          "word": "widest",
+          "phonetic": "ˈwaɪdəst",
+          "meaning": "最宽的、最大的"
         }
       ],
       "meaning": {
-        "covering": "覆盖的",
-        "vessels": "管道（blood vessels 血管）",
-        "appreciated": "受到重视",
-        "amount": "数量，含量",
-        "normal": "正常的",
         "mirrors": "反映",
-        "widest": "最宽的、最大的",
+        "appreciated": "受到重视",
+        "normal": "正常的",
+        "existence": "存在（in existence 现存的）",
         "regulates": "调节",
+        "covering": "覆盖的",
+        "amount": "数量，含量",
+        "vessels": "管道（blood vessels 血管）",
         "variations": "差异、变化",
-        "existence": "存在（in existence 现存的）"
+        "widest": "最宽的、最大的"
       }
     },
     {
@@ -5126,29 +5126,9 @@
       ],
       "bank": [
         {
-          "word": "response",
-          "phonetic": "rɪˈspɑns",
-          "meaning": "反应（in response 作为回应）"
-        },
-        {
-          "word": "flexible",
-          "phonetic": "ˈflɛksəbəl",
-          "meaning": "灵活的"
-        },
-        {
-          "word": "barely",
-          "phonetic": "ˈbɛrli",
-          "meaning": "几乎不能"
-        },
-        {
-          "word": "panic",
-          "phonetic": "ˈpænɪk",
-          "meaning": "恐慌"
-        },
-        {
-          "word": "addicted",
-          "phonetic": "əˈdɪktɪd",
-          "meaning": "上瘾的"
+          "word": "lacks",
+          "phonetic": "læks",
+          "meaning": "缺少"
         },
         {
           "word": "interfere",
@@ -5156,9 +5136,9 @@
           "meaning": "干扰（interfere with）"
         },
         {
-          "word": "discovery",
-          "phonetic": "dɪˈskʌvəri",
-          "meaning": "发现"
+          "word": "flexible",
+          "phonetic": "ˈflɛksəbəl",
+          "meaning": "灵活的"
         },
         {
           "word": "behavior",
@@ -5166,27 +5146,47 @@
           "meaning": "行为"
         },
         {
+          "word": "panic",
+          "phonetic": "ˈpænɪk",
+          "meaning": "恐慌"
+        },
+        {
+          "word": "response",
+          "phonetic": "rɪˈspɑns",
+          "meaning": "反应（in response 作为回应）"
+        },
+        {
           "word": "enhance",
           "phonetic": "ɪnˈhæns",
           "meaning": "增强，改善"
         },
         {
-          "word": "lacks",
-          "phonetic": "læks",
-          "meaning": "缺少"
+          "word": "addicted",
+          "phonetic": "əˈdɪktɪd",
+          "meaning": "上瘾的"
+        },
+        {
+          "word": "discovery",
+          "phonetic": "dɪˈskʌvəri",
+          "meaning": "发现"
+        },
+        {
+          "word": "barely",
+          "phonetic": "ˈbɛrli",
+          "meaning": "几乎不能"
         }
       ],
       "meaning": {
-        "response": "反应（in response 作为回应）",
-        "flexible": "灵活的",
-        "barely": "几乎不能",
-        "panic": "恐慌",
-        "addicted": "上瘾的",
+        "lacks": "缺少",
         "interfere": "干扰（interfere with）",
-        "discovery": "发现",
+        "flexible": "灵活的",
         "behavior": "行为",
+        "panic": "恐慌",
+        "response": "反应（in response 作为回应）",
         "enhance": "增强，改善",
-        "lacks": "缺少"
+        "addicted": "上瘾的",
+        "discovery": "发现",
+        "barely": "几乎不能"
       }
     }
   ],
@@ -7015,18 +7015,18 @@
       "prompt": "The sender’s address at which a reply can be received.",
       "zh": "收件人可以寄送回信的发件人地址。",
       "options": [
-        "Return Address",
+        "Body",
         "Date",
         "Subject",
-        "Body"
+        "Return Address"
       ],
       "optionZh": [
-        "寄件人地址",
+        "正文",
         "成函日期",
         "主题",
-        "正文"
+        "寄件人地址"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "Return Address（寄件人地址）对应的是题干描述的含义。",
       "source": [
         "复习手册 P2-3",
@@ -7041,18 +7041,18 @@
       "prompt": "The exact date on which the letter was written.",
       "zh": "写成该信的准确日期。",
       "options": [
+        "Salutation",
         "Date",
         "Inside Address",
-        "Salutation",
         "Closing"
       ],
       "optionZh": [
+        "称呼",
         "成函日期",
         "收件人内地址",
-        "称呼",
         "结束语"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "Date（成函日期）对应的是题干描述的含义。",
       "source": [
         "复习手册 P2-3",
@@ -7068,15 +7068,15 @@
       "zh": "收件人的姓名、职务、公司与地址。",
       "options": [
         "Inside Address",
-        "Subject",
         "Body",
-        "Signature"
+        "Signature",
+        "Subject"
       ],
       "optionZh": [
         "收件人内地址",
-        "主题",
         "正文",
-        "手写签名"
+        "手写签名",
+        "主题"
       ],
       "answer": 0,
       "explanation": "Inside Address（收件人内地址）对应的是题干描述的含义。",
@@ -7093,18 +7093,18 @@
       "prompt": "The line stating the main topic of the invitation.",
       "zh": "说明邀请事项的主旨行。",
       "options": [
-        "Subject",
+        "Printed Name",
         "Salutation",
         "Closing",
-        "Printed Name"
+        "Subject"
       ],
       "optionZh": [
-        "主题",
+        "打印姓名",
         "称呼",
         "结束语",
-        "打印姓名"
+        "主题"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "Subject（主题）对应的是题干描述的含义。",
       "source": [
         "复习手册 P2-3",
@@ -7119,18 +7119,18 @@
       "prompt": "The conventional greeting that introduces the body of the letter.",
       "zh": "置于信函正文之前的惯用问候。",
       "options": [
+        "Signature",
         "Salutation",
         "Body",
-        "Signature",
         "Enclosure"
       ],
       "optionZh": [
+        "手写签名",
         "称呼",
         "正文",
-        "手写签名",
         "附件说明"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "Salutation（称呼）对应的是题干描述的含义。",
       "source": [
         "复习手册 P2-3",
@@ -7145,18 +7145,18 @@
       "prompt": "The text explaining the purpose, background and arrangements of the occasion.",
       "zh": "交代活动目的、背景和安排的主体内容。",
       "options": [
-        "Body",
-        "Closing",
         "Printed Name",
-        "Return Address"
+        "Closing",
+        "Return Address",
+        "Body"
       ],
       "optionZh": [
-        "正文",
-        "结束语",
         "打印姓名",
-        "寄件人地址"
+        "结束语",
+        "寄件人地址",
+        "正文"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "Body（正文）对应的是题干描述的含义。",
       "source": [
         "复习手册 P2-3",
@@ -7172,15 +7172,15 @@
       "zh": "标志信函正文结束的惯用语。",
       "options": [
         "Closing",
-        "Signature",
         "Enclosure",
-        "Date"
+        "Date",
+        "Signature"
       ],
       "optionZh": [
         "结束语",
-        "手写签名",
         "附件说明",
-        "成函日期"
+        "成函日期",
+        "手写签名"
       ],
       "answer": 0,
       "explanation": "Closing（结束语）对应的是题干描述的含义。",
@@ -7224,15 +7224,15 @@
       "zh": "发件人姓名的打印版本。",
       "options": [
         "Printed Name",
-        "Enclosure",
+        "Subject",
         "Date",
-        "Subject"
+        "Enclosure"
       ],
       "optionZh": [
         "打印姓名",
-        "附件说明",
+        "主题",
         "成函日期",
-        "主题"
+        "附件说明"
       ],
       "answer": 0,
       "explanation": "Printed Name（打印姓名）对应的是题干描述的含义。",
@@ -7249,18 +7249,18 @@
       "prompt": "A notation indicating that additional documents accompany the letter.",
       "zh": "说明信函另附其他文件的标记。",
       "options": [
-        "Enclosure",
         "Return Address",
-        "Inside Address",
-        "Salutation"
+        "Salutation",
+        "Enclosure",
+        "Inside Address"
       ],
       "optionZh": [
-        "附件说明",
         "寄件人地址",
-        "收件人内地址",
-        "称呼"
+        "称呼",
+        "附件说明",
+        "收件人内地址"
       ],
-      "answer": 0,
+      "answer": 2,
       "explanation": "Enclosure（附件说明）对应的是题干描述的含义。",
       "source": [
         "复习手册 P2-3",
@@ -7275,18 +7275,18 @@
       "prompt": "The heading that identifies the meeting and helps readers recognize its topic and purpose.",
       "zh": "帮助读者识别会议、议题和目的的标题。",
       "options": [
-        "Meeting Title",
+        "Next Meeting Arrangements",
         "Meeting Details",
-        "Business of Previous Meeting",
-        "Next Meeting Arrangements"
+        "Meeting Title",
+        "Business of Previous Meeting"
       ],
       "optionZh": [
-        "会议标题",
+        "下次会议安排",
         "本次会议详情",
-        "上次会议事项",
-        "下次会议安排"
+        "会议标题",
+        "上次会议事项"
       ],
-      "answer": 0,
+      "answer": 2,
       "explanation": "Meeting Title（会议标题）对应的是题干描述的含义。",
       "source": [
         "复习手册 P10-12",
@@ -7301,18 +7301,18 @@
       "prompt": "The date, time and venue of the meeting being recorded.",
       "zh": "正在记录的这次会议的日期、时间和地点。",
       "options": [
-        "Meeting Details",
         "Attendees / Participants",
+        "Meeting Details",
         "Topics Discussed",
         "Items for the Next Meeting"
       ],
       "optionZh": [
-        "本次会议详情",
         "与会人员",
+        "本次会议详情",
         "讨论议题",
         "下次会议讨论事项"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "Meeting Details（本次会议详情）对应的是题干描述的含义。",
       "source": [
         "复习手册 P10-12",
@@ -7327,18 +7327,18 @@
       "prompt": "A record of those who took part, with their names and positions.",
       "zh": "与会者的姓名和职务记录。",
       "options": [
-        "Attendees / Participants",
         "Business of Previous Meeting",
-        "Next Meeting Arrangements",
-        "Supplementary Documents"
+        "Supplementary Documents",
+        "Attendees / Participants",
+        "Next Meeting Arrangements"
       ],
       "optionZh": [
-        "与会人员",
         "上次会议事项",
-        "下次会议安排",
-        "补充文件"
+        "补充文件",
+        "与会人员",
+        "下次会议安排"
       ],
-      "answer": 0,
+      "answer": 2,
       "explanation": "Attendees / Participants（与会人员）对应的是题干描述的含义。",
       "source": [
         "复习手册 P10-12",
@@ -7353,18 +7353,18 @@
       "prompt": "A review of progress on action items carried forward from an earlier meeting.",
       "zh": "跟踪上次会议遗留行动项的进展。",
       "options": [
-        "Business of Previous Meeting",
         "Topics Discussed",
+        "Business of Previous Meeting",
         "Items for the Next Meeting",
         "Signature"
       ],
       "optionZh": [
-        "上次会议事项",
         "讨论议题",
+        "上次会议事项",
         "下次会议讨论事项",
         "签名"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "Business of Previous Meeting（上次会议事项）对应的是题干描述的含义。",
       "source": [
         "复习手册 P10-12",
@@ -7379,18 +7379,18 @@
       "prompt": "A concise account of the subjects considered and decisions reached.",
       "zh": "简要记录讨论内容及达成的决定。",
       "options": [
-        "Topics Discussed",
-        "Next Meeting Arrangements",
         "Supplementary Documents",
-        "Meeting Title"
+        "Meeting Title",
+        "Next Meeting Arrangements",
+        "Topics Discussed"
       ],
       "optionZh": [
-        "讨论议题",
-        "下次会议安排",
         "补充文件",
-        "会议标题"
+        "会议标题",
+        "下次会议安排",
+        "讨论议题"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "Topics Discussed（讨论议题）对应的是题干描述的含义。",
       "source": [
         "复习手册 P10-12",
@@ -7405,18 +7405,18 @@
       "prompt": "The planned date and location of the following meeting.",
       "zh": "拟定的下次会议日期和地点。",
       "options": [
+        "Meeting Details",
         "Next Meeting Arrangements",
         "Items for the Next Meeting",
-        "Signature",
-        "Meeting Details"
+        "Signature"
       ],
       "optionZh": [
+        "本次会议详情",
         "下次会议安排",
         "下次会议讨论事项",
-        "签名",
-        "本次会议详情"
+        "签名"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "Next Meeting Arrangements（下次会议安排）对应的是题干描述的含义。",
       "source": [
         "复习手册 P10-12",
@@ -7431,18 +7431,18 @@
       "prompt": "Items to prepare or complete by the next meeting, with any associated deadlines.",
       "zh": "需要在下次会议前准备或完成的事项及相关期限。",
       "options": [
-        "Items for the Next Meeting",
+        "Attendees / Participants",
         "Supplementary Documents",
         "Meeting Title",
-        "Attendees / Participants"
+        "Items for the Next Meeting"
       ],
       "optionZh": [
-        "下次会议讨论事项",
+        "与会人员",
         "补充文件",
         "会议标题",
-        "与会人员"
+        "下次会议讨论事项"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "Items for the Next Meeting（下次会议讨论事项）对应的是题干描述的含义。",
       "source": [
         "复习手册 P10-12",
@@ -7458,15 +7458,15 @@
       "zh": "为相关各方补充项目细节的附件。",
       "options": [
         "Supplementary Documents",
-        "Signature",
+        "Business of Previous Meeting",
         "Meeting Details",
-        "Business of Previous Meeting"
+        "Signature"
       ],
       "optionZh": [
         "补充文件",
-        "签名",
+        "上次会议事项",
         "本次会议详情",
-        "上次会议事项"
+        "签名"
       ],
       "answer": 0,
       "explanation": "Supplementary Documents（补充文件）对应的是题干描述的含义。",
@@ -7483,18 +7483,18 @@
       "prompt": "The recorder’s signed name confirming the minutes.",
       "zh": "会议记录人用于确认纪要的签名。",
       "options": [
-        "Signature",
         "Meeting Title",
         "Attendees / Participants",
+        "Signature",
         "Topics Discussed"
       ],
       "optionZh": [
-        "签名",
         "会议标题",
         "与会人员",
+        "签名",
         "讨论议题"
       ],
-      "answer": 0,
+      "answer": 2,
       "explanation": "Signature（签名）对应的是题干描述的含义。",
       "source": [
         "复习手册 P10-12",
@@ -7509,18 +7509,18 @@
       "prompt": "An ordered list of business items scheduled for discussion at a meeting.",
       "zh": "按顺序列出计划在会议上讨论的事项。",
       "options": [
-        "Agenda",
         "Action Item",
+        "Agenda",
         "Meeting Details",
         "Business of Previous Meeting"
       ],
       "optionZh": [
-        "议程",
         "行动事项",
+        "议程",
         "本次会议详情",
         "上次会议事项"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "Agenda（议程）对应的是题干描述的含义。",
       "source": [
         "复习手册 P14",
@@ -7536,14 +7536,14 @@
       "zh": "会上商定、由相关人员在会后落实的具体任务。",
       "options": [
         "Action Item",
-        "Meeting Title",
         "Attendees / Participants",
+        "Meeting Title",
         "Topics Discussed"
       ],
       "optionZh": [
         "行动事项",
-        "会议标题",
         "与会人员",
+        "会议标题",
         "讨论议题"
       ],
       "answer": 0,
@@ -7561,18 +7561,18 @@
       "prompt": "A brief explanation of the agreement and why it is needed.",
       "zh": "简要介绍协议及其必要性。",
       "options": [
-        "Introduction",
         "Purpose",
-        "Roles and Responsibilities",
-        "Time-Frame"
+        "Introduction",
+        "Time-Frame",
+        "Roles and Responsibilities"
       ],
       "optionZh": [
-        "引言",
         "目的",
-        "角色与职责",
-        "时间范围"
+        "引言",
+        "时间范围",
+        "角色与职责"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "Introduction（引言）对应的是题干描述的含义。",
       "source": [
         "复习手册 P17-20",
@@ -7588,15 +7588,15 @@
       "zh": "阐明意图，并说明各方何时及如何使用拟议的新能力。",
       "options": [
         "Purpose",
-        "Scope",
         "Report and Requirements",
-        "Amendment"
+        "Amendment",
+        "Scope"
       ],
       "optionZh": [
         "目的",
-        "范围",
         "报告与要求",
-        "修订条款"
+        "修订条款",
+        "范围"
       ],
       "answer": 0,
       "explanation": "Purpose（目的）对应的是题干描述的含义。",
@@ -7613,18 +7613,18 @@
       "prompt": "The part naming the parties and jurisdictions covered and describing their relationship.",
       "zh": "说明适用的各方、管辖范围及相互关系。",
       "options": [
-        "Scope",
         "Roles and Responsibilities",
         "Time-Frame",
-        "Confidentiality"
+        "Confidentiality",
+        "Scope"
       ],
       "optionZh": [
-        "范围",
         "角色与职责",
         "时间范围",
-        "保密条款"
+        "保密条款",
+        "范围"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "Scope（范围）对应的是题干描述的含义。",
       "source": [
         "复习手册 P17-20",
@@ -7640,14 +7640,14 @@
       "zh": "分配任务，并明确由谁负责遵守约定程序。",
       "options": [
         "Roles and Responsibilities",
-        "Report and Requirements",
         "Amendment",
+        "Report and Requirements",
         "Dispute Resolution"
       ],
       "optionZh": [
         "角色与职责",
-        "报告与要求",
         "修订条款",
+        "报告与要求",
         "纠纷解决"
       ],
       "answer": 0,
@@ -7665,18 +7665,18 @@
       "prompt": "The part identifying who will collect, combine and submit project data.",
       "zh": "说明由谁收集、整理和提交项目数据。",
       "options": [
+        "Signature",
         "Report and Requirements",
-        "Time-Frame",
         "Confidentiality",
-        "Signature"
+        "Time-Frame"
       ],
       "optionZh": [
+        "签署",
         "报告与要求",
-        "时间范围",
         "保密条款",
-        "签署"
+        "时间范围"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "Report and Requirements（报告与要求）对应的是题干描述的含义。",
       "source": [
         "复习手册 P17-20",
@@ -7692,14 +7692,14 @@
       "zh": "规定备忘录生效与失效的时间。",
       "options": [
         "Time-Frame",
-        "Amendment",
         "Dispute Resolution",
+        "Amendment",
         "Introduction"
       ],
       "optionZh": [
         "时间范围",
-        "修订条款",
         "纠纷解决",
+        "修订条款",
         "引言"
       ],
       "answer": 0,
@@ -7717,18 +7717,18 @@
       "prompt": "The rules, rights and restrictions governing any revision of an MOU.",
       "zh": "各方修订备忘录须遵守的规则、权利与限制。",
       "options": [
+        "Purpose",
         "Amendment",
-        "Confidentiality",
         "Signature",
-        "Purpose"
+        "Confidentiality"
       ],
       "optionZh": [
+        "目的",
         "修订条款",
-        "保密条款",
         "签署",
-        "目的"
+        "保密条款"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "Amendment（修订条款）对应的是题干描述的含义。",
       "source": [
         "复习手册 P17-20",
@@ -7743,18 +7743,18 @@
       "prompt": "The rules protecting sensitive information and controlling how it may be shared.",
       "zh": "保护敏感信息并约束信息共享的规则。",
       "options": [
-        "Confidentiality",
         "Dispute Resolution",
         "Introduction",
+        "Confidentiality",
         "Scope"
       ],
       "optionZh": [
-        "保密条款",
         "纠纷解决",
         "引言",
+        "保密条款",
         "范围"
       ],
-      "answer": 0,
+      "answer": 2,
       "explanation": "Confidentiality（保密条款）对应的是题干描述的含义。",
       "source": [
         "复习手册 P17-20",
@@ -7769,18 +7769,18 @@
       "prompt": "The agreed ways of resolving disputes that arise while the MOU is in effect.",
       "zh": "备忘录有效期间发生纠纷时所采用的约定解决方式。",
       "options": [
-        "Dispute Resolution",
         "Signature",
-        "Purpose",
-        "Roles and Responsibilities"
+        "Dispute Resolution",
+        "Roles and Responsibilities",
+        "Purpose"
       ],
       "optionZh": [
-        "纠纷解决",
         "签署",
-        "目的",
-        "角色与职责"
+        "纠纷解决",
+        "角色与职责",
+        "目的"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "Dispute Resolution（纠纷解决）对应的是题干描述的含义。",
       "source": [
         "复习手册 P17-20",
@@ -7795,18 +7795,18 @@
       "prompt": "The section where authorized representatives sign and provide their titles and the date.",
       "zh": "由获授权代表签字并列出职务及日期的部分。",
       "options": [
-        "Signature",
-        "Introduction",
         "Scope",
-        "Report and Requirements"
+        "Report and Requirements",
+        "Signature",
+        "Introduction"
       ],
       "optionZh": [
-        "签署",
-        "引言",
         "范围",
-        "报告与要求"
+        "报告与要求",
+        "签署",
+        "引言"
       ],
-      "answer": 0,
+      "answer": 2,
       "explanation": "Signature（签署）对应的是题干描述的含义。",
       "source": [
         "复习手册 P17-20",
@@ -7822,15 +7822,15 @@
       "zh": "列出报告涵盖的主题。",
       "options": [
         "Table of Contents",
+        "Environmental Assessment",
         "Introduction",
-        "Cost Estimation",
-        "Environmental Assessment"
+        "Cost Estimation"
       ],
       "optionZh": [
         "目录",
+        "环境评估",
         "引言",
-        "成本估算",
-        "环境评估"
+        "成本估算"
       ],
       "answer": 0,
       "explanation": "Table of Contents（目录）对应的是题干描述的含义。",
@@ -7847,18 +7847,18 @@
       "prompt": "A short presentation of the project’s background.",
       "zh": "简要交代项目背景。",
       "options": [
+        "Economic Evaluation",
         "Introduction",
         "Proposal",
-        "Economic Evaluation",
         "Social-Economic Assessment"
       ],
       "optionZh": [
+        "经济评估",
         "引言",
         "方案",
-        "经济评估",
         "社会经济评估"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "Introduction（引言）对应的是题干描述的含义。",
       "source": [
         "复习手册 P25-26",
@@ -7873,18 +7873,18 @@
       "prompt": "A feasible solution put forward on the basis of objective analysis.",
       "zh": "根据客观分析提出的可行方案。",
       "options": [
-        "Proposal",
-        "Cost Estimation",
         "Environmental Assessment",
-        "Executive Summary"
+        "Proposal",
+        "Executive Summary",
+        "Cost Estimation"
       ],
       "optionZh": [
-        "方案",
-        "成本估算",
         "环境评估",
-        "执行摘要"
+        "方案",
+        "执行摘要",
+        "成本估算"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "Proposal（方案）对应的是题干描述的含义。",
       "source": [
         "复习手册 P25-26",
@@ -7899,18 +7899,18 @@
       "prompt": "An account of how much the project is expected to cost.",
       "zh": "说明项目的预计成本。",
       "options": [
-        "Cost Estimation",
-        "Economic Evaluation",
+        "Table of Contents",
         "Social-Economic Assessment",
-        "Table of Contents"
+        "Cost Estimation",
+        "Economic Evaluation"
       ],
       "optionZh": [
-        "成本估算",
-        "经济评估",
+        "目录",
         "社会经济评估",
-        "目录"
+        "成本估算",
+        "经济评估"
       ],
-      "answer": 0,
+      "answer": 2,
       "explanation": "Cost Estimation（成本估算）对应的是题干描述的含义。",
       "source": [
         "复习手册 P25-26",
@@ -7926,14 +7926,14 @@
       "zh": "评估投资项目在经济上是否合理。",
       "options": [
         "Economic Evaluation",
-        "Environmental Assessment",
         "Executive Summary",
+        "Environmental Assessment",
         "Introduction"
       ],
       "optionZh": [
         "经济评估",
-        "环境评估",
         "执行摘要",
+        "环境评估",
         "引言"
       ],
       "answer": 0,
@@ -7951,18 +7951,18 @@
       "prompt": "An assessment of potential effects on the natural environment.",
       "zh": "评估项目对自然环境的潜在影响。",
       "options": [
-        "Environmental Assessment",
         "Social-Economic Assessment",
+        "Proposal",
         "Table of Contents",
-        "Proposal"
+        "Environmental Assessment"
       ],
       "optionZh": [
-        "环境评估",
         "社会经济评估",
+        "方案",
         "目录",
-        "方案"
+        "环境评估"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "Environmental Assessment（环境评估）对应的是题干描述的含义。",
       "source": [
         "复习手册 P25-26",
@@ -7977,18 +7977,18 @@
       "prompt": "An assessment of potential effects on communities and their economic activity.",
       "zh": "评估项目对社区及其经济活动的潜在影响。",
       "options": [
-        "Social-Economic Assessment",
         "Executive Summary",
         "Introduction",
-        "Cost Estimation"
+        "Cost Estimation",
+        "Social-Economic Assessment"
       ],
       "optionZh": [
-        "社会经济评估",
         "执行摘要",
         "引言",
-        "成本估算"
+        "成本估算",
+        "社会经济评估"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "Social-Economic Assessment（社会经济评估）对应的是题干描述的含义。",
       "source": [
         "复习手册 P25-26",
@@ -8003,18 +8003,18 @@
       "prompt": "A concise overview of the entire feasibility study report.",
       "zh": "对整份可行性研究报告的简要概述。",
       "options": [
-        "Executive Summary",
         "Table of Contents",
         "Proposal",
-        "Economic Evaluation"
+        "Economic Evaluation",
+        "Executive Summary"
       ],
       "optionZh": [
-        "执行摘要",
         "目录",
         "方案",
-        "经济评估"
+        "经济评估",
+        "执行摘要"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "Executive Summary（执行摘要）对应的是题干描述的含义。",
       "source": [
         "复习手册 P25-26",
@@ -8029,18 +8029,18 @@
       "prompt": "The percentage rate of return estimated from a project’s economic benefits and costs, compared with a threshold to judge its economic viability.",
       "zh": "根据项目的经济效益与成本估算的收益率百分比，用于与基准值比较，判断项目在经济上是否可行。",
       "options": [
-        "Economic Internal Rate of Return (EIRR)",
-        "Cut-off Point",
         "Table of Contents",
-        "Proposal"
+        "Proposal",
+        "Cut-off Point",
+        "Economic Internal Rate of Return (EIRR)"
       ],
       "optionZh": [
-        "经济内部收益率",
-        "收益率基准值",
         "目录",
-        "方案"
+        "方案",
+        "收益率基准值",
+        "经济内部收益率"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "Economic Internal Rate of Return (EIRR)（经济内部收益率）对应的是题干描述的含义。",
       "source": [
         "复习手册 P28-29",
@@ -8055,18 +8055,18 @@
       "prompt": "The minimum economic rate of return used as the benchmark for deciding whether a project is economically viable.",
       "zh": "判断项目在经济上是否可行时使用的最低经济收益率基准。",
       "options": [
-        "Cut-off Point",
-        "Sensitivity Analysis",
         "Introduction",
-        "Cost Estimation"
+        "Sensitivity Analysis",
+        "Cost Estimation",
+        "Cut-off Point"
       ],
       "optionZh": [
-        "收益率基准值",
-        "敏感性分析",
         "引言",
-        "成本估算"
+        "敏感性分析",
+        "成本估算",
+        "收益率基准值"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "Cut-off Point（收益率基准值）对应的是题干描述的含义。",
       "source": [
         "复习手册 P28-29",
@@ -8081,18 +8081,18 @@
       "prompt": "An assessment of how changes to assumptions, such as higher project costs, would affect the estimated economic outcome.",
       "zh": "评估假设变化时对预期经济结果的影响，例如项目成本升高对收益率的影响。",
       "options": [
-        "Sensitivity Analysis",
-        "Table of Contents",
         "Proposal",
-        "Economic Evaluation"
+        "Table of Contents",
+        "Economic Evaluation",
+        "Sensitivity Analysis"
       ],
       "optionZh": [
-        "敏感性分析",
-        "目录",
         "方案",
-        "经济评估"
+        "目录",
+        "经济评估",
+        "敏感性分析"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "Sensitivity Analysis（敏感性分析）对应的是题干描述的含义。",
       "source": [
         "复习手册 P28-29",
@@ -8108,15 +8108,15 @@
       "zh": "概述拟采购的货物、服务或工程。",
       "options": [
         "Subject",
+        "Types of Bidding Procedures",
         "Procurement Reference Number",
-        "Source of the Funds",
-        "Types of Bidding Procedures"
+        "Source of the Funds"
       ],
       "optionZh": [
         "主题",
+        "投标程序类型",
         "采购参考编号",
-        "资金来源",
-        "投标程序类型"
+        "资金来源"
       ],
       "answer": 0,
       "explanation": "Subject（主题）对应的是题干描述的含义。",
@@ -8133,18 +8133,18 @@
       "prompt": "An identifier for the procurement activity that tenderers may cite in their bids.",
       "zh": "投标方提交投标时可引用的采购活动编号。",
       "options": [
-        "Procurement Reference Number",
         "Name of the Procuring Entity",
-        "Aim of the Bid Notice",
-        "Purchase of Tender Documents"
+        "Purchase of Tender Documents",
+        "Procurement Reference Number",
+        "Aim of the Bid Notice"
       ],
       "optionZh": [
-        "采购参考编号",
         "采购实体名称",
-        "招标公告目的",
-        "获取招标文件"
+        "获取招标文件",
+        "采购参考编号",
+        "招标公告目的"
       ],
-      "answer": 0,
+      "answer": 2,
       "explanation": "Procurement Reference Number（采购参考编号）对应的是题干描述的含义。",
       "source": [
         "复习手册 P31-33",
@@ -8159,18 +8159,18 @@
       "prompt": "The name of the public body, organization or company carrying out the procurement.",
       "zh": "负责采购的公共机构、组织或公司的名称。",
       "options": [
-        "Name of the Procuring Entity",
+        "Bid Submission",
         "Source of the Funds",
         "Types of Bidding Procedures",
-        "Bid Submission"
+        "Name of the Procuring Entity"
       ],
       "optionZh": [
-        "采购实体名称",
+        "投标提交",
         "资金来源",
         "投标程序类型",
-        "投标提交"
+        "采购实体名称"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "Name of the Procuring Entity（采购实体名称）对应的是题干描述的含义。",
       "source": [
         "复习手册 P31-33",
@@ -8187,14 +8187,14 @@
       "options": [
         "Source of the Funds",
         "Aim of the Bid Notice",
-        "Purchase of Tender Documents",
-        "Bid Opening"
+        "Bid Opening",
+        "Purchase of Tender Documents"
       ],
       "optionZh": [
         "资金来源",
         "招标公告目的",
-        "获取招标文件",
-        "开标"
+        "开标",
+        "获取招标文件"
       ],
       "answer": 0,
       "explanation": "Source of the Funds（资金来源）对应的是题干描述的含义。",
@@ -8211,18 +8211,18 @@
       "prompt": "The purpose behind issuing the invitation for bids.",
       "zh": "说明发出招标邀请的目的。",
       "options": [
-        "Aim of the Bid Notice",
-        "Types of Bidding Procedures",
         "Bid Submission",
-        "Summary of Information"
+        "Summary of Information",
+        "Types of Bidding Procedures",
+        "Aim of the Bid Notice"
       ],
       "optionZh": [
-        "招标公告目的",
-        "投标程序类型",
         "投标提交",
-        "信息摘要"
+        "信息摘要",
+        "投标程序类型",
+        "招标公告目的"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "Aim of the Bid Notice（招标公告目的）对应的是题干描述的含义。",
       "source": [
         "复习手册 P31-33",
@@ -8237,18 +8237,18 @@
       "prompt": "The method of competition, such as open national or open international bidding.",
       "zh": "国内公开招标、国际公开招标等竞争方式。",
       "options": [
-        "Types of Bidding Procedures",
         "Purchase of Tender Documents",
         "Bid Opening",
+        "Types of Bidding Procedures",
         "Subject"
       ],
       "optionZh": [
-        "投标程序类型",
         "获取招标文件",
         "开标",
+        "投标程序类型",
         "主题"
       ],
-      "answer": 0,
+      "answer": 2,
       "explanation": "Types of Bidding Procedures（投标程序类型）对应的是题干描述的含义。",
       "source": [
         "复习手册 P31-33",
@@ -8263,18 +8263,18 @@
       "prompt": "The time, place and payment terms for obtaining the bidding documents.",
       "zh": "说明获取招标文件的时间、地点及付款条件。",
       "options": [
-        "Purchase of Tender Documents",
         "Bid Submission",
         "Summary of Information",
+        "Purchase of Tender Documents",
         "Procurement Reference Number"
       ],
       "optionZh": [
-        "获取招标文件",
         "投标提交",
         "信息摘要",
+        "获取招标文件",
         "采购参考编号"
       ],
-      "answer": 0,
+      "answer": 2,
       "explanation": "Purchase of Tender Documents（获取招标文件）对应的是题干描述的含义。",
       "source": [
         "复习手册 P31-33",
@@ -8289,18 +8289,18 @@
       "prompt": "The address and deadline for delivering completed bids.",
       "zh": "提交完整投标文件的地址与截止时间。",
       "options": [
-        "Bid Submission",
         "Bid Opening",
+        "Bid Submission",
         "Subject",
         "Name of the Procuring Entity"
       ],
       "optionZh": [
-        "投标提交",
         "开标",
+        "投标提交",
         "主题",
         "采购实体名称"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "Bid Submission（投标提交）对应的是题干描述的含义。",
       "source": [
         "复习手册 P31-33",
@@ -8315,18 +8315,18 @@
       "prompt": "The arrangements for the opening of the submitted bids.",
       "zh": "对开启已提交标书作出的安排。",
       "options": [
-        "Bid Opening",
         "Summary of Information",
+        "Source of the Funds",
         "Procurement Reference Number",
-        "Source of the Funds"
+        "Bid Opening"
       ],
       "optionZh": [
-        "开标",
         "信息摘要",
+        "资金来源",
         "采购参考编号",
-        "资金来源"
+        "开标"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "Bid Opening（开标）对应的是题干描述的含义。",
       "source": [
         "复习手册 P31-33",
@@ -8342,15 +8342,15 @@
       "zh": "汇总公告中的重要日期、时间和地点。",
       "options": [
         "Summary of Information",
-        "Subject",
+        "Aim of the Bid Notice",
         "Name of the Procuring Entity",
-        "Aim of the Bid Notice"
+        "Subject"
       ],
       "optionZh": [
         "信息摘要",
-        "主题",
+        "招标公告目的",
         "采购实体名称",
-        "招标公告目的"
+        "主题"
       ],
       "answer": 0,
       "explanation": "Summary of Information（信息摘要）对应的是题干描述的含义。",
@@ -8370,15 +8370,15 @@
       "zh": "滨河工程有限公司，澳门海港路 16 号。",
       "options": [
         "Return Address",
-        "Inside Address",
+        "Salutation",
         "Subject",
-        "Salutation"
+        "Inside Address"
       ],
       "optionZh": [
         "寄件人地址",
-        "收件人内地址",
+        "称呼",
         "主题",
-        "称呼"
+        "收件人内地址"
       ],
       "answer": 0,
       "explanation": "作为信笺顶部的发函机构与通信地址。",
@@ -8397,15 +8397,15 @@
       "zh": "海洋轨道集团技术总监林格蕾丝女士。",
       "options": [
         "Inside Address",
-        "Subject",
         "Salutation",
-        "Body"
+        "Body",
+        "Subject"
       ],
       "optionZh": [
         "收件人内地址",
-        "主题",
         "称呼",
-        "正文"
+        "正文",
+        "主题"
       ],
       "answer": 0,
       "explanation": "列出受邀方的姓名、职务和单位。",
@@ -8423,18 +8423,18 @@
       "prompt": "Subject: Invitation to attend the equipment acceptance test",
       "zh": "主题：邀请参加设备验收测试。",
       "options": [
-        "Subject",
         "Salutation",
-        "Body",
-        "Closing"
+        "Closing",
+        "Subject",
+        "Body"
       ],
       "optionZh": [
-        "主题",
         "称呼",
-        "正文",
-        "结束语"
+        "结束语",
+        "主题",
+        "正文"
       ],
-      "answer": 0,
+      "answer": 2,
       "explanation": "一行概括邀请事项。",
       "source": [
         "复习手册 P5-9",
@@ -8477,18 +8477,18 @@
       "prompt": "We invite your technical team to attend the acceptance tests in Nanjing from 13 to 23 August.",
       "zh": "我们邀请贵方技术团队于 8 月 13 日至 23 日赴南京参加验收测试。",
       "options": [
-        "Body",
         "Closing",
         "Enclosure",
-        "Return Address"
+        "Return Address",
+        "Body"
       ],
       "optionZh": [
-        "正文",
         "结束语",
         "附件说明",
-        "寄件人地址"
+        "寄件人地址",
+        "正文"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "完整交代邀请事项、时间与地点。",
       "source": [
         "复习手册 P5-9",
@@ -8504,18 +8504,18 @@
       "prompt": "Yours faithfully,",
       "zh": "谨致敬意！",
       "options": [
+        "Return Address",
         "Closing",
         "Enclosure",
-        "Return Address",
         "Inside Address"
       ],
       "optionZh": [
+        "寄件人地址",
         "结束语",
         "附件说明",
-        "寄件人地址",
         "收件人内地址"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "这是正式信函中的结尾敬语。",
       "source": [
         "复习手册 P5-9",
@@ -8531,18 +8531,18 @@
       "prompt": "Encl.: Draft agenda and site access form",
       "zh": "附件：拟定议程和现场出入表。",
       "options": [
+        "Subject",
         "Enclosure",
-        "Return Address",
         "Inside Address",
-        "Subject"
+        "Return Address"
       ],
       "optionZh": [
+        "主题",
         "附件说明",
-        "寄件人地址",
         "收件人内地址",
-        "主题"
+        "寄件人地址"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "Encl. 是 Enclosure 的缩写。",
       "source": [
         "复习手册 P5-9",
@@ -8558,18 +8558,18 @@
       "prompt": "Regular Meeting Minutes for the Toronto Association of Beekeepers",
       "zh": "多伦多养蜂人协会例会纪要。",
       "options": [
-        "Meeting Title",
-        "Meeting Details",
         "Roll Call",
-        "Agenda"
+        "Meeting Details",
+        "Agenda",
+        "Meeting Title"
       ],
       "optionZh": [
-        "会议标题",
-        "会议详情",
         "点名",
-        "议程"
+        "会议详情",
+        "议程",
+        "会议标题"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "标题标明会议性质和组织名称。",
       "source": [
         "复习手册 P13-16",
@@ -8585,18 +8585,18 @@
       "prompt": "Chairperson: Tom Wilson. Secretary: Amy Clark. Time: 14:00–16:00. Venue: Association Office.",
       "zh": "主席：汤姆·威尔逊。秘书：艾米·克拉克。时间：14:00 至 16:00。地点：协会办公室。",
       "options": [
-        "Meeting Details",
         "Roll Call",
+        "Old Business",
         "Agenda",
-        "Old Business"
+        "Meeting Details"
       ],
       "optionZh": [
-        "会议详情",
         "点名",
+        "遗留议题",
         "议程",
-        "遗留议题"
+        "会议详情"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "列出了本次会议的主持、记录人、时间和地点。",
       "source": [
         "复习手册 P13-16",
@@ -8612,18 +8612,18 @@
       "prompt": "Present: Juda Miller and Peter Green. Absent: None.",
       "zh": "出席：朱达·米勒、彼得·格林。缺席：无。",
       "options": [
-        "Roll Call",
-        "Agenda",
+        "New Business",
         "Old Business",
-        "New Business"
+        "Agenda",
+        "Roll Call"
       ],
       "optionZh": [
-        "点名",
-        "议程",
+        "新议程",
         "遗留议题",
-        "新议程"
+        "议程",
+        "点名"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "Present 和 Absent 标明出缺席情况。",
       "source": [
         "复习手册 P13-16",
@@ -8639,18 +8639,18 @@
       "prompt": "1. Budget Committee Report. 2. New Hive Research. 3. Gala Marketing Plan.",
       "zh": "一、预算委员会报告。二、新式蜂箱研究。三、庆典营销方案。",
       "options": [
-        "Agenda",
         "Old Business",
         "New Business",
+        "Agenda",
         "Next Meeting"
       ],
       "optionZh": [
-        "议程",
         "遗留议题",
         "新议程",
+        "议程",
         "下次会议"
       ],
-      "answer": 0,
+      "answer": 2,
       "explanation": "列出会议计划讨论的主题。",
       "source": [
         "复习手册 P13-16",
@@ -8667,15 +8667,15 @@
       "zh": "主席确认上次会议商定的各项行动均已完成。",
       "options": [
         "Old Business",
-        "New Business",
         "Next Meeting",
-        "Signature"
+        "Signature",
+        "New Business"
       ],
       "optionZh": [
         "遗留议题",
-        "新议程",
         "下次会议",
-        "签名"
+        "签名",
+        "新议程"
       ],
       "answer": 0,
       "explanation": "核对上次会议安排的工作。",
@@ -8694,14 +8694,14 @@
       "zh": "朱达介绍了新式蜂箱的研究结果，并建议暂缓批量采购。",
       "options": [
         "New Business",
-        "Next Meeting",
         "Signature",
+        "Next Meeting",
         "Meeting Title"
       ],
       "optionZh": [
         "新议程",
-        "下次会议",
         "签名",
+        "下次会议",
         "会议标题"
       ],
       "answer": 0,
@@ -8720,18 +8720,18 @@
       "prompt": "The next regular meeting will be held at 14:00 on 14 November at the Association Office.",
       "zh": "下次例会定于 11 月 14 日 14:00 在协会办公室召开。",
       "options": [
-        "Next Meeting",
-        "Signature",
+        "Meeting Details",
         "Meeting Title",
-        "Meeting Details"
+        "Signature",
+        "Next Meeting"
       ],
       "optionZh": [
-        "下次会议",
-        "签名",
+        "会议详情",
         "会议标题",
-        "会议详情"
+        "签名",
+        "下次会议"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "提供下次会议的日期、时间和地点。",
       "source": [
         "复习手册 P13-16",
@@ -8747,18 +8747,18 @@
       "prompt": "Minutes submitted by: Amy Clark. Approved by: Tom Wilson.",
       "zh": "纪要提交人：艾米·克拉克。审阅批准人：汤姆·威尔逊。",
       "options": [
-        "Signature",
-        "Meeting Title",
         "Meeting Details",
+        "Meeting Title",
+        "Signature",
         "Roll Call"
       ],
       "optionZh": [
-        "签名",
-        "会议标题",
         "会议详情",
+        "会议标题",
+        "签名",
         "点名"
       ],
-      "answer": 0,
+      "answer": 2,
       "explanation": "记录提交人与批准人。",
       "source": [
         "复习手册 P13-16",
@@ -8774,18 +8774,18 @@
       "prompt": "This MOU is entered into by and between ABC Community and DEF Community Service Agency.",
       "zh": "本谅解备忘录由 ABC 社区与 DEF 社区服务机构共同订立。",
       "options": [
-        "Preamble",
-        "Project Objectives",
         "Project Scope",
-        "Obligations"
+        "Preamble",
+        "Obligations",
+        "Project Objectives"
       ],
       "optionZh": [
-        "前言",
-        "项目目标",
         "项目范围",
-        "双方职责"
+        "前言",
+        "双方职责",
+        "项目目标"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "介绍备忘录的订立双方。",
       "source": [
         "复习手册 P21-24",
@@ -8801,18 +8801,18 @@
       "prompt": "This project aims to reduce safety hazards and provide a more accessible living environment for residents.",
       "zh": "本项目旨在减少安全隐患，为居民营造更便利的无障碍生活环境。",
       "options": [
+        "Other Terms",
         "Project Objectives",
-        "Project Scope",
         "Obligations",
-        "Other Terms"
+        "Project Scope"
       ],
       "optionZh": [
+        "补充条款",
         "项目目标",
-        "项目范围",
         "双方职责",
-        "补充条款"
+        "项目范围"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "Aims to 引出项目希望达到的结果。",
       "source": [
         "复习手册 P21-24",
@@ -8828,18 +8828,18 @@
       "prompt": "The work includes replacing electrical distribution systems, repairing drains and upgrading signage.",
       "zh": "工作包括更换配电系统、修理排水设施和升级标识。",
       "options": [
-        "Project Scope",
-        "Obligations",
         "Other Terms",
-        "Signature"
+        "Project Scope",
+        "Signature",
+        "Obligations"
       ],
       "optionZh": [
-        "项目范围",
-        "双方职责",
         "补充条款",
-        "签名"
+        "项目范围",
+        "签名",
+        "双方职责"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "列举实际纳入项目的工作内容。",
       "source": [
         "复习手册 P21-24",
@@ -8856,15 +8856,15 @@
       "zh": "甲方负责与居民沟通协调。乙方负责监督施工与现场安全。",
       "options": [
         "Obligations",
-        "Other Terms",
         "Signature",
-        "Preamble"
+        "Preamble",
+        "Other Terms"
       ],
       "optionZh": [
         "双方职责",
-        "补充条款",
         "签名",
-        "前言"
+        "前言",
+        "补充条款"
       ],
       "answer": 0,
       "explanation": "用 shall 分配双方分别承担的任务。",
@@ -8882,18 +8882,18 @@
       "prompt": "The parties shall first attempt to settle any dispute through friendly consultations.",
       "zh": "如有争议，双方应先通过友好协商解决。",
       "options": [
-        "Other Terms",
-        "Signature",
+        "Project Objectives",
         "Preamble",
-        "Project Objectives"
+        "Other Terms",
+        "Signature"
       ],
       "optionZh": [
-        "补充条款",
-        "签名",
+        "项目目标",
         "前言",
-        "项目目标"
+        "补充条款",
+        "签名"
       ],
-      "answer": 0,
+      "answer": 2,
       "explanation": "说明争议处理安排。",
       "source": [
         "复习手册 P21-24",
@@ -8909,18 +8909,18 @@
       "prompt": "For Party A: __________________ Date: __________. For Party B: __________________ Date: __________.",
       "zh": "甲方签署：__________ 日期：__________。乙方签署：__________ 日期：__________。",
       "options": [
-        "Signature",
-        "Preamble",
         "Project Objectives",
-        "Project Scope"
+        "Signature",
+        "Project Scope",
+        "Preamble"
       ],
       "optionZh": [
-        "签名",
-        "前言",
         "项目目标",
-        "项目范围"
+        "签名",
+        "项目范围",
+        "前言"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "为双方签署和注明日期预留位置。",
       "source": [
         "复习手册 P21-24",
@@ -8936,18 +8936,18 @@
       "prompt": "WHEREAS Party B has experience in community infrastructure upgrades, the parties wish to cooperate.",
       "zh": "鉴于乙方拥有社区基础设施升级经验，双方拟开展合作。",
       "options": [
-        "Preamble",
-        "Project Objectives",
         "Project Scope",
-        "Obligations"
+        "Obligations",
+        "Preamble",
+        "Project Objectives"
       ],
       "optionZh": [
-        "前言",
-        "项目目标",
         "项目范围",
-        "双方职责"
+        "双方职责",
+        "前言",
+        "项目目标"
       ],
-      "answer": 0,
+      "answer": 2,
       "explanation": "WHEREAS 引出合作背景。",
       "source": [
         "复习手册 P21-24",
@@ -8963,18 +8963,18 @@
       "prompt": "Based on the economic evaluation and sensitivity analysis, the proposed road upgrade is considered economically viable.",
       "zh": "根据经济评估和敏感性分析，拟议道路升级项目在经济上可行。",
       "options": [
-        "Overall Conclusion",
+        "Benefits and Drawbacks",
         "Baseline Economic Return",
-        "Sensitivity Analysis",
-        "Benefits and Drawbacks"
+        "Overall Conclusion",
+        "Sensitivity Analysis"
       ],
       "optionZh": [
-        "研究结论",
+        "利弊分析",
         "基准经济收益",
-        "敏感性分析",
-        "利弊分析"
+        "研究结论",
+        "敏感性分析"
       ],
-      "answer": 0,
+      "answer": 2,
       "explanation": "概括研究结果并给出可行性判断。",
       "source": [
         "复习手册 P27-30",
@@ -9019,14 +9019,14 @@
       "options": [
         "Sensitivity Analysis",
         "Benefits and Drawbacks",
-        "Overall Conclusion",
-        "Baseline Economic Return"
+        "Baseline Economic Return",
+        "Overall Conclusion"
       ],
       "optionZh": [
         "敏感性分析",
         "利弊分析",
-        "研究结论",
-        "基准经济收益"
+        "基准经济收益",
+        "研究结论"
       ],
       "answer": 0,
       "explanation": "改变单一假设后观察指标的变化。",
@@ -9044,18 +9044,18 @@
       "prompt": "Once completed, the road is expected to shorten journeys and stimulate the local economy.",
       "zh": "道路建成后，预计将缩短出行时间并带动当地经济。",
       "options": [
-        "Benefits and Drawbacks",
         "Overall Conclusion",
-        "Baseline Economic Return",
-        "Sensitivity Analysis"
+        "Sensitivity Analysis",
+        "Benefits and Drawbacks",
+        "Baseline Economic Return"
       ],
       "optionZh": [
-        "利弊分析",
         "研究结论",
-        "基准经济收益",
-        "敏感性分析"
+        "敏感性分析",
+        "利弊分析",
+        "基准经济收益"
       ],
-      "answer": 0,
+      "answer": 2,
       "explanation": "说明项目可能产生的正面影响。",
       "source": [
         "复习手册 P27-30",
@@ -9071,18 +9071,18 @@
       "prompt": "During construction, temporary noise and short-term traffic interruptions may affect nearby residents.",
       "zh": "施工期间，短期噪音与交通中断可能影响附近居民。",
       "options": [
+        "Baseline Economic Return",
         "Benefits and Drawbacks",
         "Overall Conclusion",
-        "Baseline Economic Return",
         "Sensitivity Analysis"
       ],
       "optionZh": [
+        "基准经济收益",
         "利弊分析",
         "研究结论",
-        "基准经济收益",
         "敏感性分析"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "说明实施过程中的不利影响。",
       "source": [
         "复习手册 P27-30",
@@ -9098,18 +9098,18 @@
       "prompt": "Higher maintenance costs would reduce the project’s economic return. Cost growth should therefore be monitored.",
       "zh": "更高的维护成本会降低项目的经济收益，因此应监测成本增长。",
       "options": [
-        "Sensitivity Analysis",
-        "Benefits and Drawbacks",
+        "Baseline Economic Return",
         "Overall Conclusion",
-        "Baseline Economic Return"
+        "Benefits and Drawbacks",
+        "Sensitivity Analysis"
       ],
       "optionZh": [
-        "敏感性分析",
-        "利弊分析",
+        "基准经济收益",
         "研究结论",
-        "基准经济收益"
+        "利弊分析",
+        "敏感性分析"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "讨论成本假设变化对项目收益的影响。",
       "source": [
         "复习手册 P27-30",
@@ -9125,18 +9125,18 @@
       "prompt": "Construction of a 20 km Road",
       "zh": "20 公里道路建设。",
       "options": [
-        "Project Title",
         "Procurement Reference Number",
+        "Invitation for Bids",
         "Source of Funds",
-        "Invitation for Bids"
+        "Project Title"
       ],
       "optionZh": [
-        "项目名称",
         "采购参考编号",
+        "招标邀请",
         "资金来源",
-        "招标邀请"
+        "项目名称"
       ],
-      "answer": 0,
+      "answer": 3,
       "explanation": "一句话概括拟采购的工程。",
       "source": [
         "复习手册 P35-37",
@@ -9152,18 +9152,18 @@
       "prompt": "Procurement Ref. No. 123456",
       "zh": "采购参考编号 123456。",
       "options": [
+        "Bidding Procedure",
         "Procurement Reference Number",
         "Source of Funds",
-        "Invitation for Bids",
-        "Bidding Procedure"
+        "Invitation for Bids"
       ],
       "optionZh": [
+        "招标方式",
         "采购参考编号",
         "资金来源",
-        "招标邀请",
-        "招标方式"
+        "招标邀请"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "给出该次招标可引用的唯一编号。",
       "source": [
         "复习手册 P35-37",
@@ -9206,18 +9206,18 @@
       "prompt": "The entity invites sealed bids from eligible bidders for the above works.",
       "zh": "本单位现邀请符合条件的投标人就上述工程提交密封投标文件。",
       "options": [
-        "Invitation for Bids",
-        "Bidding Procedure",
         "Document Availability",
+        "Bidding Procedure",
+        "Invitation for Bids",
         "Document Fee"
       ],
       "optionZh": [
-        "招标邀请",
-        "招标方式",
         "获取招标文件",
+        "招标方式",
+        "招标邀请",
         "标书费用"
       ],
-      "answer": 0,
+      "answer": 2,
       "explanation": "向符合资格的投标人发出邀请。",
       "source": [
         "复习手册 P35-37",
@@ -9233,18 +9233,18 @@
       "prompt": "Bidding will be conducted in accordance with Open International Bidding Procedures.",
       "zh": "招标将按国际公开招标程序进行。",
       "options": [
+        "Bid Submission",
         "Bidding Procedure",
         "Document Availability",
-        "Document Fee",
-        "Bid Submission"
+        "Document Fee"
       ],
       "optionZh": [
+        "标书递交",
         "招标方式",
         "获取招标文件",
-        "标书费用",
-        "标书递交"
+        "标书费用"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "明示竞争程序。",
       "source": [
         "复习手册 P35-37",
@@ -9260,18 +9260,18 @@
       "prompt": "The bidding document is available at Administration Plaza between 8 a.m. and 5 p.m. on working days.",
       "zh": "工作日上午 8 点至下午 5 点可在行政广场获取招标文件。",
       "options": [
-        "Document Availability",
-        "Document Fee",
         "Bid Submission",
-        "Bid Opening"
+        "Document Availability",
+        "Bid Opening",
+        "Document Fee"
       ],
       "optionZh": [
-        "获取招标文件",
-        "标书费用",
         "标书递交",
-        "开标"
+        "获取招标文件",
+        "开标",
+        "标书费用"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "说明领取招标文件的时间与地点。",
       "source": [
         "复习手册 P35-37",
@@ -9287,18 +9287,18 @@
       "prompt": "The non-refundable document fee of USD 100 must be paid by debit or credit card.",
       "zh": "招标文件费为 100 美元，不予退还，须使用借记卡或信用卡支付。",
       "options": [
-        "Document Fee",
         "Bid Submission",
+        "Document Fee",
         "Bid Opening",
         "Project Title"
       ],
       "optionZh": [
-        "标书费用",
         "标书递交",
+        "标书费用",
         "开标",
         "项目名称"
       ],
-      "answer": 0,
+      "answer": 1,
       "explanation": "给出费用数额、支付方式及退费条件。",
       "source": [
         "复习手册 P35-37",
@@ -9315,15 +9315,15 @@
       "zh": "投标文件须于 8 月 10 日上午 10 点前送达行政广场，并附 80 万美元的投标保证金。",
       "options": [
         "Bid Submission",
+        "Procurement Reference Number",
         "Bid Opening",
-        "Project Title",
-        "Procurement Reference Number"
+        "Project Title"
       ],
       "optionZh": [
         "标书递交",
+        "采购参考编号",
         "开标",
-        "项目名称",
-        "采购参考编号"
+        "项目名称"
       ],
       "answer": 0,
       "explanation": "标明最晚递交时间、送达地点和保证金。",
@@ -9342,15 +9342,15 @@
       "zh": "标书将在行政广场开启，愿意到场的投标人代表可在场见证。",
       "options": [
         "Bid Opening",
-        "Project Title",
+        "Source of Funds",
         "Procurement Reference Number",
-        "Source of Funds"
+        "Project Title"
       ],
       "optionZh": [
         "开标",
-        "项目名称",
+        "资金来源",
         "采购参考编号",
-        "资金来源"
+        "项目名称"
       ],
       "answer": 0,
       "explanation": "说明开标地点和出席方式。",

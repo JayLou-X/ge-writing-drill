@@ -11,6 +11,7 @@ import {
   WRITINGS,
   ZONGCE,
   clozeByNo,
+  objectivesByMode,
   readingByNo,
   writingById,
 } from "./data";
@@ -328,6 +329,39 @@ export function App() {
     []
   );
 
+  const handleResetObjective = useCallback((questionId: string) => {
+    setStore((prev) => {
+      const nextObjective = { ...(prev.objective || {}) };
+      delete nextObjective[questionId];
+      const nextWrong = prev.wrong.filter((w) => w.qid !== questionId);
+      const nextStore: StudyStore = {
+        ...prev,
+        objective: nextObjective,
+        wrong: nextWrong,
+      };
+      saveStore(nextStore);
+      return nextStore;
+    });
+  }, []);
+
+  const handleResetObjectiveMode = useCallback((mode: ObjectiveMode) => {
+    const ids = new Set(objectivesByMode(mode).map((q) => q.id));
+    setStore((prev) => {
+      const nextObjective: StudyStore["objective"] = {};
+      for (const [qid, rec] of Object.entries(prev.objective || {})) {
+        if (!ids.has(qid)) nextObjective[qid] = rec;
+      }
+      const nextWrong = prev.wrong.filter((w) => w.type !== mode);
+      const nextStore: StudyStore = {
+        ...prev,
+        objective: nextObjective,
+        wrong: nextWrong,
+      };
+      saveStore(nextStore);
+      return nextStore;
+    });
+  }, []);
+
   const handleCompleteMock = useCallback(
     (params: {
       mode: "full" | "sprint";
@@ -376,10 +410,19 @@ export function App() {
           const q = item.question;
           const key = `${q.mode}:${q.id}`;
           wrongList = wrongList.filter((w) => w.id !== key);
-          if (item.chosen !== null) {
+          const canonicalQ = ALL_OBJECTIVES.find((oq) => oq.id === q.id);
+          const chosenText =
+            item.chosen !== null ? q.options[item.chosen] : undefined;
+          const mappedIdx =
+            canonicalQ && chosenText !== undefined
+              ? canonicalQ.options.indexOf(chosenText)
+              : -1;
+          const canonicalChosen =
+            mappedIdx >= 0 ? mappedIdx : item.chosen;
+          if (canonicalChosen !== null) {
             objectiveMap[q.id] = {
               correct: item.correct,
-              chosen: item.chosen,
+              chosen: canonicalChosen,
               updatedAt: now,
             };
           }
@@ -388,11 +431,8 @@ export function App() {
               id: key,
               type: q.mode,
               qid: q.id,
-              chosenIdx: item.chosen ?? undefined,
-              chosen:
-                item.chosen !== null
-                  ? q.options[item.chosen] || "未答"
-                  : "未答",
+              chosenIdx: canonicalChosen ?? undefined,
+              chosen: chosenText || "未答",
               ts: now,
             });
           }
@@ -596,6 +636,8 @@ export function App() {
           mode={route.mode}
           store={store}
           onAnswerObjective={handleAnswerObjective}
+          onResetObjective={handleResetObjective}
+          onResetObjectiveMode={handleResetObjectiveMode}
           onNavigate={navigate}
           onToast={showToast}
         />

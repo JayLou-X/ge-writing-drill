@@ -79,6 +79,23 @@ type ExamTab =
   | { kind: "reading"; idx: number }
   | { kind: "writing" };
 
+function shuffleObjectiveQuestion(q: ObjectiveQuestion): ObjectiveQuestion {
+  if (q.mode === "tf") return q;
+  const indices = q.options.map((_, i) => i);
+  const perm = randomShuffle(indices);
+  const options = perm.map((idx) => q.options[idx]);
+  const optionZh = perm.map(
+    (idx) => (q.optionZh && q.optionZh[idx]) || q.options[idx]
+  );
+  const answer = perm.indexOf(q.answer);
+  return {
+    ...q,
+    options,
+    optionZh,
+    answer: answer >= 0 ? answer : q.answer,
+  };
+}
+
 export function MockExamView({
   store,
   onCompleteMock,
@@ -105,8 +122,12 @@ export function MockExamView({
     const isFull = mode === "full";
     const pickedTf = randomShuffle(TF_QUESTIONS).slice(0, isFull ? 10 : 5);
     const pickedCloze = randomShuffle(ALL_CLOZES).slice(0, 1);
-    const pickedTerms = randomShuffle(TERM_QUESTIONS).slice(0, isFull ? 10 : 5);
-    const pickedMatching = randomShuffle(MATCHING_QUESTIONS).slice(0, isFull ? 5 : 3);
+    const pickedTerms = randomShuffle(TERM_QUESTIONS)
+      .slice(0, isFull ? 10 : 5)
+      .map(shuffleObjectiveQuestion);
+    const pickedMatching = randomShuffle(MATCHING_QUESTIONS)
+      .slice(0, isFull ? 5 : 3)
+      .map(shuffleObjectiveQuestion);
     const pickedReadings = randomShuffle(READINGS).slice(0, 1);
     const pickedWriting = isFull ? randomShuffle(WRITINGS)[0] : undefined;
 

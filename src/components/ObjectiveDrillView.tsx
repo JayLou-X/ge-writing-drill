@@ -9,6 +9,8 @@ interface ObjectiveDrillViewProps {
   mode: ObjectiveMode;
   store: StudyStore;
   onAnswerObjective: (question: ObjectiveQuestion, chosenIdx: number) => void;
+  onResetObjective?: (questionId: string) => void;
+  onResetObjectiveMode?: (mode: ObjectiveMode) => void;
   onNavigate: (hash: string) => void;
   onToast: (msg: string) => void;
 }
@@ -56,6 +58,8 @@ export function ObjectiveDrillView({
   mode,
   store,
   onAnswerObjective,
+  onResetObjective,
+  onResetObjectiveMode,
   onNavigate,
   onToast,
 }: ObjectiveDrillViewProps) {
@@ -194,6 +198,27 @@ export function ObjectiveDrillView({
             <ShuffleIcon />
             <span>乱序</span>
           </button>
+          {onResetObjectiveMode && (
+            <button
+              type="button"
+              className="btn small ghost"
+              disabled={stats.answered === 0}
+              onClick={() => {
+                if (
+                  stats.answered > 0 &&
+                  !window.confirm(
+                    `确定清空「${meta.shortLabel}」的全部 ${stats.answered} 条作答记录并重做吗？`
+                  )
+                ) {
+                  return;
+                }
+                onResetObjectiveMode(mode);
+                onToast(`已重置「${meta.shortLabel}」作答记录`);
+              }}
+            >
+              重置本模块
+            </button>
+          )}
         </div>
       </div>
 
@@ -302,6 +327,7 @@ export function ObjectiveDrillView({
                         key={oi}
                         type="button"
                         className={cls}
+                        disabled={answered}
                         onClick={() => onAnswerObjective(q, oi)}
                       >
                         <span className="opt-k">{letters[oi] || oi + 1}</span>
@@ -316,10 +342,33 @@ export function ObjectiveDrillView({
                   })}
                 </div>
 
-                {answered && (
+                {rec && (
                   <div className="obj-explain">
-                    <b>解析：</b>
-                    {q.explanation}
+                    <div className="obj-explain-meta">
+                      <span>
+                        <b>你的作答：</b>
+                        {letters[rec.chosen] || rec.chosen + 1}.{" "}
+                        {q.options[rec.chosen] ?? "已作答"}
+                      </span>
+                      <span>
+                        <b>正确答案：</b>
+                        {letters[q.answer] || q.answer + 1}.{" "}
+                        {q.options[q.answer]}
+                      </span>
+                      {onResetObjective && (
+                        <button
+                          type="button"
+                          className="btn small ghost"
+                          onClick={() => onResetObjective(q.id)}
+                        >
+                          重做本题
+                        </button>
+                      )}
+                    </div>
+                    <div>
+                      <b>解析：</b>
+                      {q.explanation}
+                    </div>
                   </div>
                 )}
               </div>

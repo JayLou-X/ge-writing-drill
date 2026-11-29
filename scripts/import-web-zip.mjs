@@ -57,6 +57,36 @@ function assert(cond, msg) {
   if (!cond) throw new Error(`Assertion failed: ${msg}`);
 }
 
+function fnv1aHash(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i += 1) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function nextRand() {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function seededShuffleArray(arr, seedStr) {
+  const copy = [...arr];
+  const rand = mulberry32(fnv1aHash(seedStr));
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rand() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
 const LETTERS = ["A", "B", "C", "D"];
 
 const UNIT_CLOZE_META = {
@@ -216,7 +246,14 @@ function convertCloze(c, meta) {
   assert(Boolean(glossary), `Missing cloze glossary for ${c.id}`);
 
   const meaning = {};
-  const bank = c.words.map((word) => {
+  const bankWords = seededShuffleArray(c.words, `${c.id}:bank`);
+  if (
+    bankWords.length > 1 &&
+    c.answers.every((ans, idx) => bankWords[idx] === ans)
+  ) {
+    bankWords.push(bankWords.shift());
+  }
+  const bank = bankWords.map((word) => {
     const entry = glossary[word];
     assert(Array.isArray(entry) && entry.length >= 2, `Missing glossary word ${c.id}:${word}`);
     meaning[word] = entry[1];
@@ -317,6 +354,16 @@ function mapObjective(mode, list) {
   return list.map((item) => {
     assert(item.prompt && item.zh && item.explanation, `Incomplete objective ${mode}:${item.id}`);
     assert(Array.isArray(item.options) && item.answer >= 0 && item.answer < item.options.length, `Bad options ${mode}:${item.id}`);
+    const origOptionZh = item.optionZh || item.options;
+    const indices = item.options.map((_, i) => i);
+    const perm = mode === "tf" ? indices : seededShuffleArray(indices, item.id);
+    const options = perm.map((idx) => item.options[idx]);
+    const optionZh = perm.map((idx) => origOptionZh[idx] ?? item.options[idx]);
+    const answer = perm.indexOf(item.answer);
+    assert(
+      answer >= 0 && options[answer] === item.options[item.answer],
+      `Answer mismatch after shuffle ${mode}:${item.id}`
+    );
     return {
       id: item.id,
       mode,
@@ -324,13 +371,29 @@ function mapObjective(mode, list) {
       topic: item.topic,
       prompt: item.prompt,
       zh: item.zh,
-      options: item.options,
-      optionZh: item.optionZh || item.options,
-      answer: item.answer,
+      options,
+      optionZh,
+      answer,
       explanation: item.explanation,
       source: formatSources(item.source),
     };
   });
+}
+
+function assertBalancedDistribution(mode, list) {
+  const counts = {};
+  for (const item of list) {
+    counts[item.answer] = (counts[item.answer] || 0) + 1;
+  }
+  const total = list.length;
+  for (let i = 0; i < 4; i += 1) {
+    assert((counts[i] || 0) > 0, `${mode} missing option slot ${i}: ${JSON.stringify(counts)}`);
+  }
+  const maxCount = Math.max(...Object.values(counts));
+  assert(
+    maxCount / total <= 0.4,
+    `${mode} answer distribution skewed (${maxCount}/${total}): ${JSON.stringify(counts)}`
+  );
 }
 
 const tf = mapObjective("tf", course.tf);
@@ -339,6 +402,8 @@ const matching = mapObjective("matching", course.matching);
 assert(tf.length === 55, `Expected 55 tf, got ${tf.length}`);
 assert(terms.length === 52, `Expected 52 terms, got ${terms.length}`);
 assert(matching.length === 37, `Expected 37 matching, got ${matching.length}`);
+assertBalancedDistribution("terms", terms);
+assertBalancedDistribution("matching", matching);
 
 const out = {
   readings,
