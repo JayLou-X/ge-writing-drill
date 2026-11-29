@@ -525,6 +525,14 @@ export function WritingPracticeView({
                 <div className={`sample-paper layout-${activeSample.layout}`}>
                   {renderSampleLines(activeSample)}
                 </div>
+                {activeSample.notes && (
+                  <div className="zh-panel" style={{ marginTop: 14 }}>
+                    <div className="zh-panel-title">结构拆解与高分点拨</div>
+                    {activeSample.notes.split("\n\n").map((p, idx) => (
+                      <p key={idx}>{p}</p>
+                    ))}
+                  </div>
+                )}
                 {showSampleZh && activeSample.zhContent && (
                   <div className="zh-panel">
                     <div className="zh-panel-title">参考范文中文译文</div>

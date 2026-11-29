@@ -1,5 +1,10 @@
 import { useMemo, useState } from "react";
-import { clozeByNo, objectiveById, readingByNo } from "../data";
+import {
+  clozeByNo,
+  listeningById,
+  matchingById,
+  readingByNo,
+} from "../data";
 import type { StudyStore } from "../types/quiz";
 import { buildBlankContext } from "../lib/storage";
 import { CheckCircleIcon } from "./Icons";
@@ -11,7 +16,7 @@ interface WrongBookViewProps {
   onClearWrong: () => void;
 }
 
-type WrongFilter = "all" | "objective" | "reading" | "textbook" | "zongce";
+type WrongFilter = "all" | "l" | "c" | "m" | "r";
 
 export function WrongBookView({
   store,
@@ -27,37 +32,16 @@ export function WrongBookView({
   );
 
   const filteredItems = useMemo(() => {
-    return sortedItems.filter((w) => {
-      if (filter === "all") return true;
-      if (filter === "objective") {
-        return w.type === "tf" || w.type === "terms" || w.type === "matching";
-      }
-      if (filter === "reading") return w.type === "r";
-      if (w.type !== "c") return false;
-      const c = w.u !== undefined ? clozeByNo(w.u) : undefined;
-      if (!c) return false;
-      if (filter === "zongce") return c.group === "zc";
-      return c.group !== "zc";
-    });
+    if (filter === "all") return sortedItems;
+    return sortedItems.filter((w) => w.type === filter);
   }, [filter, sortedItems]);
 
   const counts = useMemo(() => {
-    let objective = 0;
-    let reading = 0;
-    let textbook = 0;
-    let zongce = 0;
+    const res = { all: sortedItems.length, l: 0, c: 0, m: 0, r: 0 };
     for (const w of sortedItems) {
-      if (w.type === "tf" || w.type === "terms" || w.type === "matching") {
-        objective += 1;
-      } else if (w.type === "r") {
-        reading += 1;
-      } else {
-        const c = w.u !== undefined ? clozeByNo(w.u) : undefined;
-        if (c?.group === "zc") zongce += 1;
-        else textbook += 1;
-      }
+      res[w.type] += 1;
     }
-    return { all: sortedItems.length, objective, reading, textbook, zongce };
+    return res;
   }, [sortedItems]);
 
   if (sortedItems.length === 0) {
@@ -68,28 +52,28 @@ export function WrongBookView({
             <div className="hero-eyebrow">Mistake Notebook</div>
             <h1>错题本</h1>
             <p className="hero-desc">
-              做错的阅读选择题与选词填空会自动收录到这里，再次答对后自动移出。
+              听力、选词填空、长篇阅读与仔细阅读中的错题会自动收录到这里，再次答对后自动移出。
             </p>
           </div>
         </div>
         <div className="empty-state">
           <CheckCircleIcon />
           <h3>当前没有错题记录</h3>
-          <p>去刷几篇阅读或选词填空，错题会自动归档便于复习。</p>
+          <p>去做一套六级听力、阅读或选词填空，错题会自动归档便于复习。</p>
           <div className="hero-actions" style={{ justifyContent: "center" }}>
             <button
               type="button"
               className="btn primary"
-              onClick={() => onNavigate("#/")}
+              onClick={() => onNavigate("#/listening")}
             >
-              开始刷阅读
+              去听六级真题
             </button>
             <button
               type="button"
               className="btn"
-              onClick={() => onNavigate("#/cloze")}
+              onClick={() => onNavigate("#/reading")}
             >
-              去做选词填空
+              去刷仔细阅读
             </button>
           </div>
         </div>
@@ -102,18 +86,19 @@ export function WrongBookView({
       <div className="hero">
         <div>
           <div className="hero-eyebrow">Mistake Notebook</div>
-          <h1>错题本 · {sortedItems.length} 题</h1>
+          <h1>错题本 · 共 {sortedItems.length} 题</h1>
           <p className="hero-desc">
-            按最新作答倒序排列。可按题型筛选，重做答对后自动移除，也可手动标为已掌握。
+            支持按题型筛选并一键跳回对应真题页面重练。
           </p>
         </div>
+
         <div className="hero-side">
           <div className="hero-actions">
             <button
               type="button"
-              className="btn small"
+              className="btn small ghost"
               onClick={() => {
-                if (window.confirm("确定清空所有错题记录吗？")) {
+                if (window.confirm(`确定清空全部 ${sortedItems.length} 条错题记录吗？`)) {
                   onClearWrong();
                 }
               }}
@@ -129,10 +114,10 @@ export function WrongBookView({
           {(
             [
               { id: "all", label: `全部 (${counts.all})` },
-              { id: "objective", label: `公文客观题 (${counts.objective})` },
-              { id: "reading", label: `阅读理解 (${counts.reading})` },
-              { id: "textbook", label: `公文填空 (${counts.textbook})` },
-              { id: "zongce", label: `综训填空 (${counts.zongce})` },
+              { id: "l", label: `听力 (${counts.l})` },
+              { id: "c", label: `选词填空 (${counts.c})` },
+              { id: "m", label: `长篇阅读 (${counts.m})` },
+              { id: "r", label: `仔细阅读 (${counts.r})` },
             ] as const
           ).map((f) => (
             <button
@@ -149,48 +134,109 @@ export function WrongBookView({
 
       <div className="wrong-list">
         {filteredItems.map((w) => {
+          if (w.type === "l" && w.paperKey && w.qNo !== undefined) {
+            const exam = listeningById(w.paperKey);
+            const q = exam?.questions.find((item) => item.qNo === w.qNo);
+            if (!exam || !q) return null;
+            return (
+              <div key={w.id} className="quiz-card wrong-item">
+                <div className="obj-head">
+                  <span className="tag-badge">
+                    听力 · {exam.title} · Q{q.qNo}
+                  </span>
+                  <div className="toolbar-right">
+                    <button
+                      type="button"
+                      className="btn small"
+                      onClick={() => onNavigate(`#/listening/${exam.id}`)}
+                    >
+                      去重练 →
+                    </button>
+                    <button
+                      type="button"
+                      className="btn small ghost"
+                      onClick={() => onRemoveWrong(w.id)}
+                    >
+                      已掌握
+                    </button>
+                  </div>
+                </div>
+                <div className="obj-prompt">{q.stem || `Q${q.qNo}`}</div>
+                <div className="obj-explain">
+                  你的选择：<b>{w.chosen}</b> · 正确答案：<b>{q.answer}</b>
+                  {q.explanation && <div style={{ marginTop: 4 }}>{q.explanation}</div>}
+                </div>
+              </div>
+            );
+          }
+
+          if (w.type === "m" && w.paperKey && w.qNo !== undefined) {
+            const m = matchingById(w.paperKey);
+            const st = m?.statements.find((s) => s.qNo === w.qNo);
+            if (!m || !st) return null;
+            return (
+              <div key={w.id} className="quiz-card wrong-item">
+                <div className="obj-head">
+                  <span className="tag-badge">
+                    长篇阅读 · {m.paperTitle} · Q{st.qNo}
+                  </span>
+                  <div className="toolbar-right">
+                    <button
+                      type="button"
+                      className="btn small"
+                      onClick={() => onNavigate(`#/matching/${m.id}`)}
+                    >
+                      去重练 →
+                    </button>
+                    <button
+                      type="button"
+                      className="btn small ghost"
+                      onClick={() => onRemoveWrong(w.id)}
+                    >
+                      已掌握
+                    </button>
+                  </div>
+                </div>
+                <div className="obj-prompt">{st.stem}</div>
+                <div className="obj-explain">
+                  你的选择：<b>{w.chosen}</b> · 正确答案：<b>{st.answer} 段</b>
+                  {st.explanation && <div style={{ marginTop: 4 }}>{st.explanation}</div>}
+                </div>
+              </div>
+            );
+          }
+
           if (w.type === "r" && w.p !== undefined && w.q !== undefined) {
             const r = readingByNo(w.p);
             const q = r?.questions.find((item) => item.n === w.q);
             if (!r || !q) return null;
-            const chosenOpt = q.options.find((o) => o.k === w.chosen);
-            const rightOpt = q.options.find((o) => o.k === q.answer);
-
             return (
-              <div key={w.id} className="wrong-item">
-                <div className="wrong-top">
-                  <span className="wrong-src">
-                    阅读 · Passage {r.no} · 第 {q.n} 题
+              <div key={w.id} className="quiz-card wrong-item">
+                <div className="obj-head">
+                  <span className="tag-badge">
+                    仔细阅读 · {r.title} · Q{q.n}
                   </span>
+                  <div className="toolbar-right">
+                    <button
+                      type="button"
+                      className="btn small"
+                      onClick={() => onNavigate(`#/read/${r.no}`)}
+                    >
+                      去重练 →
+                    </button>
+                    <button
+                      type="button"
+                      className="btn small ghost"
+                      onClick={() => onRemoveWrong(w.id)}
+                    >
+                      已掌握
+                    </button>
+                  </div>
                 </div>
-                <div className="wrong-stem">{q.stem}</div>
-                <div className="ans-row">
-                  <span className="ans-lbl">你的答案</span>
-                  <span className="ans-you">
-                    {chosenOpt ? `${w.chosen}) ${chosenOpt.text}` : w.chosen}
-                  </span>
-                </div>
-                <div className="ans-row">
-                  <span className="ans-lbl">正确答案</span>
-                  <span className="ans-right">
-                    {q.answer}) {rightOpt?.text || ""}
-                  </span>
-                </div>
-                <div className="wrong-actions">
-                  <button
-                    type="button"
-                    className="btn small"
-                    onClick={() => onNavigate(`#/read/${r.no}`)}
-                  >
-                    去重做
-                  </button>
-                  <button
-                    type="button"
-                    className="btn small ghost"
-                    onClick={() => onRemoveWrong(w.id)}
-                  >
-                    标为已掌握
-                  </button>
+                <div className="obj-prompt">{q.stem}</div>
+                <div className="obj-explain">
+                  你的选择：<b>{w.chosen}</b> · 正确答案：<b>{q.answer}</b>
+                  {q.explanation && <div style={{ marginTop: 4 }}>{q.explanation}</div>}
                 </div>
               </div>
             );
@@ -199,112 +245,36 @@ export function WrongBookView({
           if (w.type === "c" && w.u !== undefined && w.i !== undefined) {
             const c = clozeByNo(w.u);
             if (!c) return null;
-            const answer = c.answers[w.i] || "";
-            const bankMeta = c.bank.find(
-              (b) => b.word.toLowerCase() === answer.toLowerCase()
-            );
             const ctx = buildBlankContext(c, w.i);
-
+            const right = c.answers[w.i];
             return (
-              <div key={w.id} className="wrong-item">
-                <div className="wrong-top">
-                  <span className="wrong-src">
-                    填空 · {c.label || `Unit ${c.no}`}
-                    {c.cn ? ` · ${c.cn}` : ""} · 第 {w.i + 1} 空
+              <div key={w.id} className="quiz-card wrong-item">
+                <div className="obj-head">
+                  <span className="tag-badge">
+                    选词填空 · {c.title} · 第 {26 + w.i} 空
                   </span>
-                </div>
-                <div className="wrong-stem">
-                  <span>{ctx.before}</span>
-                  <span className="wrong-blank" aria-label="空格" />
-                  <span>{ctx.after}</span>
-                </div>
-                <div className="ans-row">
-                  <span className="ans-lbl">你的答案</span>
-                  <span className="ans-you">{w.chosen}</span>
-                </div>
-                <div className="ans-row">
-                  <span className="ans-lbl">正确答案</span>
-                  <span className="ans-right">
-                    {answer}
-                    {bankMeta?.pos ? ` (${bankMeta.pos})` : ""}
-                    {bankMeta?.meaning ? ` · ${bankMeta.meaning}` : ""}
-                  </span>
-                </div>
-                <div className="wrong-actions">
-                  <button
-                    type="button"
-                    className="btn small"
-                    onClick={() => onNavigate(`#/cloze/${c.no}`)}
-                  >
-                    去重做
-                  </button>
-                  <button
-                    type="button"
-                    className="btn small ghost"
-                    onClick={() => onRemoveWrong(w.id)}
-                  >
-                    标为已掌握
-                  </button>
-                </div>
-              </div>
-            );
-          }
-
-          if (w.type === "tf" || w.type === "terms" || w.type === "matching") {
-            const q = w.qid ? objectiveById(w.qid) : undefined;
-            if (!q) return null;
-            const modeLabel =
-              w.type === "tf"
-                ? "正误判断"
-                : w.type === "terms"
-                ? "名词解释"
-                : "句意搭配";
-            return (
-              <div key={w.id} className="wrong-item">
-                <div className="wrong-top">
-                  <span className="wrong-src">
-                    {modeLabel} · Unit {q.unitNumber} · {q.topic}
-                  </span>
-                </div>
-                <div className="wrong-stem">
-                  {q.prompt}
-                  <div className="obj-zh" style={{ marginTop: 4 }}>
-                    {q.zh}
+                  <div className="toolbar-right">
+                    <button
+                      type="button"
+                      className="btn small"
+                      onClick={() => onNavigate(`#/cloze/${c.no}`)}
+                    >
+                      去重练 →
+                    </button>
+                    <button
+                      type="button"
+                      className="btn small ghost"
+                      onClick={() => onRemoveWrong(w.id)}
+                    >
+                      已掌握
+                    </button>
                   </div>
                 </div>
-                <div className="ans-row">
-                  <span className="ans-lbl">你的答案</span>
-                  <span className="ans-you">{w.chosen}</span>
+                <div className="obj-prompt">
+                  {ctx.before} <b>({26 + w.i}) ______</b> {ctx.after}
                 </div>
-                <div className="ans-row">
-                  <span className="ans-lbl">正确答案</span>
-                  <span className="ans-right">
-                    {q.options[q.answer]}
-                    {q.optionZh?.[q.answer] &&
-                    q.optionZh[q.answer] !== q.options[q.answer]
-                      ? ` (${q.optionZh[q.answer]})`
-                      : ""}
-                  </span>
-                </div>
-                <div className="obj-explain" style={{ marginTop: 8 }}>
-                  <b>解析：</b>
-                  {q.explanation}
-                </div>
-                <div className="wrong-actions">
-                  <button
-                    type="button"
-                    className="btn small"
-                    onClick={() => onNavigate(`#/drill/${w.type}`)}
-                  >
-                    去重做
-                  </button>
-                  <button
-                    type="button"
-                    className="btn small ghost"
-                    onClick={() => onRemoveWrong(w.id)}
-                  >
-                    标为已掌握
-                  </button>
+                <div className="obj-explain">
+                  你的填入：<b>{w.chosen}</b> · 正确答案：<b>{right}</b>
                 </div>
               </div>
             );

@@ -4,9 +4,10 @@ import {
   BankIcon,
   BookIcon,
   BrandEmblem,
-  CheckCircleIcon,
   ClozeIcon,
+  HeadphonesIcon,
   LayersIcon,
+  ListMatchIcon,
   PenToolIcon,
   WrongIcon,
 } from "./Icons";
@@ -14,9 +15,8 @@ import {
 interface TopBarProps {
   route: RouteState;
   store: StudyStore;
+  totalListening: number;
   totalReading: number;
-  totalCloze: number;
-  totalObjective: number;
   theme: ThemeMode;
   onThemeChange: (theme: ThemeMode) => void;
   onNavigate: (hash: string) => void;
@@ -31,22 +31,25 @@ const THEMES: Array<{ id: ThemeMode; label: string }> = [
 export function TopBar({
   route,
   store,
+  totalListening,
   totalReading,
-  totalCloze,
-  totalObjective,
   theme,
   onThemeChange,
   onNavigate,
 }: TopBarProps) {
+  const doneListening = Object.keys(store.listening).length;
   const doneReading = Object.keys(store.reading).length;
-  const doneCloze = Object.keys(store.cloze).length;
-  const doneObjective = Object.keys(store.objective || {}).length;
   const wrongCount = store.wrong.length;
 
-  const isReading = route.view === "reading-list" || route.view === "reading";
-  const isObjective = route.view === "objective";
+  const isPapers = route.view === "paper-list";
+  const isListening = route.view === "listening-list" || route.view === "listening";
   const isCloze = route.view === "cloze-list" || route.view === "cloze";
-  const isWriting = route.view === "writing-list" || route.view === "writing";
+  const isMatching = route.view === "matching-list" || route.view === "matching";
+  const isReading = route.view === "reading-list" || route.view === "reading";
+  const isWriting =
+    route.view === "writing-list" ||
+    route.view === "writing" ||
+    route.view === "translation";
   const isVocab = route.view === "vocab";
   const isMock = route.view === "mock";
   const isWrong = route.view === "wrong";
@@ -59,33 +62,33 @@ export function TopBar({
           type="button"
           className="brand"
           onClick={() => onNavigate("#/")}
-          aria-label="返回阅读列表首页"
+          aria-label="返回六级真题首页"
         >
           <span className="brand-mark">
             <BrandEmblem />
           </span>
           <span>
-            <span className="brand-title">通用工程英语写作</span>
-            <span className="brand-sub">Engineering English Studio</span>
+            <span className="brand-title">大学英语六级真题</span>
+            <span className="brand-sub">CET-6 · 2023–2026</span>
           </span>
         </button>
 
         <nav className="tabs" aria-label="主导航">
           <button
             type="button"
-            className={`tab${isObjective ? " active" : ""}`}
-            onClick={() => onNavigate("#/drill/tf")}
+            className={`tab${isPapers ? " active" : ""}`}
+            onClick={() => onNavigate("#/")}
           >
-            <CheckCircleIcon width={15} height={15} />
-            <span>公文客观题</span>
+            <AwardIcon />
+            <span>真题套卷</span>
           </button>
           <button
             type="button"
-            className={`tab${isReading ? " active" : ""}`}
-            onClick={() => onNavigate("#/")}
+            className={`tab${isListening ? " active" : ""}`}
+            onClick={() => onNavigate("#/listening")}
           >
-            <BookIcon />
-            <span>阅读理解</span>
+            <HeadphonesIcon />
+            <span>听力音频</span>
           </button>
           <button
             type="button"
@@ -93,7 +96,23 @@ export function TopBar({
             onClick={() => onNavigate("#/cloze")}
           >
             <ClozeIcon />
-            <span>完型填空</span>
+            <span>选词填空</span>
+          </button>
+          <button
+            type="button"
+            className={`tab${isMatching ? " active" : ""}`}
+            onClick={() => onNavigate("#/matching")}
+          >
+            <ListMatchIcon />
+            <span>长篇阅读</span>
+          </button>
+          <button
+            type="button"
+            className={`tab${isReading ? " active" : ""}`}
+            onClick={() => onNavigate("#/reading")}
+          >
+            <BookIcon />
+            <span>仔细阅读</span>
           </button>
           <button
             type="button"
@@ -101,7 +120,7 @@ export function TopBar({
             onClick={() => onNavigate("#/writing")}
           >
             <PenToolIcon />
-            <span>作文精练</span>
+            <span>翻译写作</span>
           </button>
           <button
             type="button"
@@ -109,7 +128,7 @@ export function TopBar({
             onClick={() => onNavigate("#/vocab")}
           >
             <LayersIcon />
-            <span>词汇闪卡</span>
+            <span>词汇中心</span>
           </button>
           <button
             type="button"
@@ -117,7 +136,7 @@ export function TopBar({
             onClick={() => onNavigate("#/mock")}
           >
             <AwardIcon />
-            <span>模拟考场</span>
+            <span>整卷模考</span>
           </button>
           <button
             type="button"
@@ -143,17 +162,14 @@ export function TopBar({
         <div className="top-right">
           <div className="top-stats">
             <span className="stat-pill tabular">
-              客观 <b>{doneObjective}/{totalObjective}</b>
+              听力 <b>{doneListening}/{totalListening}</b>
             </span>
             <span className="stat-pill tabular">
               阅读 <b>{doneReading}/{totalReading}</b>
             </span>
-            <span className="stat-pill tabular">
-              填空 <b>{doneCloze}/{totalCloze}</b>
-            </span>
           </div>
 
-          <div className="theme-switch" role="group" aria-label="界面主题切换">
+          <div className="theme-switch" role="group" aria-label="界面主题">
             {THEMES.map((t) => (
               <button
                 key={t.id}

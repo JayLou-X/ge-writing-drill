@@ -345,7 +345,7 @@ export function ReadingPracticeView({
         <button
           type="button"
           className="btn ghost"
-          onClick={() => onNavigate("#/")}
+          onClick={() => onNavigate("#/reading")}
         >
           ← 返回列表
         </button>

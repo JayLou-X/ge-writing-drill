@@ -1,31 +1,31 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-  ALL_CLOZES,
-  ALL_OBJECTIVES,
+  CET6_BANK,
+  CET6_PAPERS,
+  CET6_VOCAB,
   CLOZES,
-  MATCHING_QUESTIONS,
-  QUESTION_BANK,
+  LISTENINGS,
+  MATCHINGS,
   READINGS,
-  TERM_QUESTIONS,
-  TF_QUESTIONS,
+  TRANSLATIONS,
   WRITINGS,
-  ZONGCE,
   clozeByNo,
-  objectivesByMode,
+  listeningById,
+  matchingById,
   readingByNo,
+  translationById,
   writingById,
 } from "./data";
 import type {
   ClozePassage,
+  ListeningExam,
+  MatchingPassage,
   MockExamRecord,
-  ObjectiveMode,
-  ObjectiveQuestion,
   ReadingPassage,
   RouteState,
   StudyStore,
   TextHighlightRange,
   ThemeMode,
-  WrongItem,
 } from "./types/quiz";
 import {
   loadFontSize,
@@ -38,15 +38,20 @@ import {
   saveTheme,
 } from "./lib/storage";
 import { TopBar } from "./components/TopBar";
-import { ReadingListView } from "./components/ReadingListView";
-import { ReadingPracticeView } from "./components/ReadingPracticeView";
+import { PaperListView } from "./components/PaperListView";
+import { ListeningListView } from "./components/ListeningListView";
+import { ListeningPracticeView } from "./components/ListeningPracticeView";
 import { ClozeListView } from "./components/ClozeListView";
 import { ClozePracticeView } from "./components/ClozePracticeView";
+import { MatchingListView } from "./components/MatchingListView";
+import { MatchingPracticeView } from "./components/MatchingPracticeView";
+import { ReadingListView } from "./components/ReadingListView";
+import { ReadingPracticeView } from "./components/ReadingPracticeView";
 import { WritingListView } from "./components/WritingListView";
 import { WritingPracticeView } from "./components/WritingPracticeView";
+import { TranslationPracticeView } from "./components/TranslationPracticeView";
 import { VocabView } from "./components/VocabView";
 import { MockExamView } from "./components/MockExamView";
-import { ObjectiveDrillView } from "./components/ObjectiveDrillView";
 import { WrongBookView } from "./components/WrongBookView";
 import { BankHubView } from "./components/BankHubView";
 
@@ -54,19 +59,12 @@ function parseHashRoute(hash: string): RouteState {
   const clean = (hash || "#/").replace(/^#\/?/, "");
   const parts = clean.split("/").filter(Boolean);
   const head = parts[0] || "";
-  if (head === "drill") {
-    const mode = parts[1];
-    if (mode === "tf" || mode === "terms" || mode === "matching") {
-      return { view: "objective", mode: mode as ObjectiveMode };
-    }
-    return { view: "objective", mode: "tf" };
+
+  if (head === "listening" && parts[1] && listeningById(parts[1])) {
+    return { view: "listening", id: parts[1] };
   }
-  if (head === "read" && parts[1]) {
-    const no = parseInt(parts[1], 10);
-    if (!Number.isNaN(no) && readingByNo(no)) {
-      return { view: "reading", no };
-    }
-  }
+  if (head === "listening") return { view: "listening-list" };
+
   if (head === "cloze" && parts[1]) {
     const no = parseInt(parts[1], 10);
     if (!Number.isNaN(no) && clozeByNo(no)) {
@@ -74,17 +72,39 @@ function parseHashRoute(hash: string): RouteState {
     }
   }
   if (head === "cloze") return { view: "cloze-list" };
-  if (head === "writing" && parts[1]) {
-    if (writingById(parts[1])) {
-      return { view: "writing", id: parts[1] };
+
+  if (head === "matching" && parts[1] && matchingById(parts[1])) {
+    return { view: "matching", id: parts[1] };
+  }
+  if (head === "matching") return { view: "matching-list" };
+
+  if (head === "read" && parts[1]) {
+    const no = parseInt(parts[1], 10);
+    if (!Number.isNaN(no) && readingByNo(no)) {
+      return { view: "reading", no };
     }
   }
-  if (head === "writing") return { view: "writing-list" };
+  if (head === "reading") return { view: "reading-list" };
+
+  if (head === "writing" && parts[1] && writingById(parts[1])) {
+    return { view: "writing", id: parts[1] };
+  }
+  if (head === "translation" && parts[1] && translationById(parts[1])) {
+    return { view: "translation", id: parts[1] };
+  }
+  if (head === "translation") {
+    return { view: "writing-list", tab: "translation" };
+  }
+  if (head === "writing") {
+    return { view: "writing-list", tab: "writing" };
+  }
+
   if (head === "vocab") return { view: "vocab" };
-  if (head === "mock") return { view: "mock" };
+  if (head === "mock") return { view: "mock", paperKey: parts[1] };
   if (head === "wrong") return { view: "wrong" };
   if (head === "bank") return { view: "bank" };
-  return { view: "reading-list" };
+
+  return { view: "paper-list" };
 }
 
 export function App() {
@@ -94,9 +114,9 @@ export function App() {
   const [store, setStore] = useState<StudyStore>(() => loadStore());
   const [theme, setTheme] = useState<ThemeMode>(() => loadTheme());
   const [fontSize, setFontSize] = useState<number>(() => loadFontSize());
-  const [highlights, setHighlights] = useState<Record<number, TextHighlightRange[]>>(
-    () => loadHighlights()
-  );
+  const [highlights, setHighlights] = useState<
+    Record<number, TextHighlightRange[]>
+  >(() => loadHighlights());
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -170,11 +190,8 @@ export function App() {
   const handleSaveDraft = useCallback((taskId: string, text: string) => {
     setStore((prev) => {
       const drafts = { ...(prev.drafts || {}) };
-      if (!text.trim()) {
-        delete drafts[taskId];
-      } else {
-        drafts[taskId] = { text, updatedAt: Date.now() };
-      }
+      if (!text.trim()) delete drafts[taskId];
+      else drafts[taskId] = { text, updatedAt: Date.now() };
       const next: StudyStore = { ...prev, drafts };
       saveStore(next);
       return next;
@@ -182,11 +199,11 @@ export function App() {
   }, []);
 
   const handleToggleVocabMastered = useCallback(
-    (id: string, explicit?: boolean) => {
+    (id: string, mastered?: boolean) => {
       setStore((prev) => {
         const set = new Set(prev.vocabMastered || []);
-        const target = explicit !== undefined ? explicit : !set.has(id);
-        if (target) set.add(id);
+        const targetState = mastered !== undefined ? mastered : !set.has(id);
+        if (targetState) set.add(id);
         else set.delete(id);
         const next: StudyStore = { ...prev, vocabMastered: Array.from(set) };
         saveStore(next);
@@ -196,48 +213,47 @@ export function App() {
     []
   );
 
-  const handleSubmitReading = useCallback(
-    (passageNo: number, chosenAnswers: string[], score: number) => {
-      const passage = readingByNo(passageNo);
-      if (!passage) return;
+  const handleSubmitListening = useCallback(
+    (examId: string, answers: string[], score: number) => {
+      const exam = listeningById(examId);
+      if (!exam) return;
       setStore((prev) => {
         let wrongList = prev.wrong.slice();
         const now = Date.now();
-        passage.questions.forEach((q, qi) => {
-          const key = `r:${passageNo}:${q.n}`;
+        exam.questions.forEach((q, qi) => {
+          const key = `l:${examId}:${q.qNo}`;
           wrongList = wrongList.filter((w) => w.id !== key);
-          if (chosenAnswers[qi] !== q.answer) {
-            const item: WrongItem = {
+          if (answers[qi] !== q.answer) {
+            wrongList.push({
               id: key,
-              type: "r",
-              p: passageNo,
-              q: q.n,
-              chosen: chosenAnswers[qi],
+              type: "l",
+              paperKey: examId,
+              qNo: q.qNo,
+              chosen: answers[qi] || "未答",
               ts: now,
-            };
-            wrongList.push(item);
+            });
           }
         });
-        const oldRec = prev.reading[passageNo] || {
+        const oldRec = prev.listening[examId] || {
           best: 0,
           last: 0,
-          total: passage.questions.length,
+          total: exam.questions.length,
         };
-        const nextStore: StudyStore = {
+        const next: StudyStore = {
           ...prev,
-          reading: {
-            ...prev.reading,
-            [passageNo]: {
+          listening: {
+            ...prev.listening,
+            [examId]: {
               best: Math.max(oldRec.best, score),
               last: score,
-              total: passage.questions.length,
+              total: exam.questions.length,
               updatedAt: now,
             },
           },
           wrong: wrongList,
         };
-        saveStore(nextStore);
-        return nextStore;
+        saveStore(next);
+        return next;
       });
     },
     []
@@ -253,16 +269,15 @@ export function App() {
         passage.answers.forEach((ans, i) => {
           const key = `c:${passageNo}:${i}`;
           wrongList = wrongList.filter((w) => w.id !== key);
-          if (filled[i].toLowerCase() !== ans.toLowerCase()) {
-            const item: WrongItem = {
+          if ((filled[i] || "").toLowerCase() !== ans.toLowerCase()) {
+            wrongList.push({
               id: key,
               type: "c",
               u: passageNo,
               i,
-              chosen: filled[i],
+              chosen: filled[i] || "未填",
               ts: now,
-            };
-            wrongList.push(item);
+            });
           }
         });
         const oldRec = prev.cloze[passageNo] || {
@@ -270,7 +285,7 @@ export function App() {
           last: 0,
           total: passage.answers.length,
         };
-        const nextStore: StudyStore = {
+        const next: StudyStore = {
           ...prev,
           cloze: {
             ...prev.cloze,
@@ -283,216 +298,249 @@ export function App() {
           },
           wrong: wrongList,
         };
-        saveStore(nextStore);
-        return nextStore;
+        saveStore(next);
+        return next;
       });
     },
     []
   );
 
-  const handleAnswerObjective = useCallback(
-    (question: ObjectiveQuestion, chosenIdx: number) => {
-      const isCorrect = chosenIdx === question.answer;
+  const handleSubmitMatching = useCallback(
+    (matchingId: string, answers: string[], score: number) => {
+      const m = matchingById(matchingId);
+      if (!m) return;
       setStore((prev) => {
+        let wrongList = prev.wrong.slice();
         const now = Date.now();
-        const key = `${question.mode}:${question.id}`;
-        let wrongList = prev.wrong.filter((w) => w.id !== key);
-        if (!isCorrect) {
-          wrongList = [
-            ...wrongList,
-            {
+        m.statements.forEach((st, i) => {
+          const key = `m:${matchingId}:${st.qNo}`;
+          wrongList = wrongList.filter((w) => w.id !== key);
+          if ((answers[i] || "") !== st.answer) {
+            wrongList.push({
               id: key,
-              type: question.mode,
-              qid: question.id,
-              chosenIdx,
-              chosen: question.options[chosenIdx] || "未答",
+              type: "m",
+              paperKey: matchingId,
+              qNo: st.qNo,
+              chosen: answers[i] || "未答",
               ts: now,
-            },
-          ];
-        }
-        const nextStore: StudyStore = {
+            });
+          }
+        });
+        const oldRec = prev.matching[matchingId] || {
+          best: 0,
+          last: 0,
+          total: m.statements.length,
+        };
+        const next: StudyStore = {
           ...prev,
-          objective: {
-            ...(prev.objective || {}),
-            [question.id]: {
-              correct: isCorrect,
-              chosen: chosenIdx,
+          matching: {
+            ...prev.matching,
+            [matchingId]: {
+              best: Math.max(oldRec.best, score),
+              last: score,
+              total: m.statements.length,
               updatedAt: now,
             },
           },
           wrong: wrongList,
         };
-        saveStore(nextStore);
-        return nextStore;
+        saveStore(next);
+        return next;
       });
     },
     []
   );
 
-  const handleResetObjective = useCallback((questionId: string) => {
-    setStore((prev) => {
-      const nextObjective = { ...(prev.objective || {}) };
-      delete nextObjective[questionId];
-      const nextWrong = prev.wrong.filter((w) => w.qid !== questionId);
-      const nextStore: StudyStore = {
-        ...prev,
-        objective: nextObjective,
-        wrong: nextWrong,
-      };
-      saveStore(nextStore);
-      return nextStore;
-    });
-  }, []);
-
-  const handleResetObjectiveMode = useCallback((mode: ObjectiveMode) => {
-    const ids = new Set(objectivesByMode(mode).map((q) => q.id));
-    setStore((prev) => {
-      const nextObjective: StudyStore["objective"] = {};
-      for (const [qid, rec] of Object.entries(prev.objective || {})) {
-        if (!ids.has(qid)) nextObjective[qid] = rec;
-      }
-      const nextWrong = prev.wrong.filter((w) => w.type !== mode);
-      const nextStore: StudyStore = {
-        ...prev,
-        objective: nextObjective,
-        wrong: nextWrong,
-      };
-      saveStore(nextStore);
-      return nextStore;
-    });
-  }, []);
+  const handleSubmitReading = useCallback(
+    (passageNo: number, answers: string[], score: number) => {
+      const passage = readingByNo(passageNo);
+      if (!passage) return;
+      setStore((prev) => {
+        let wrongList = prev.wrong.slice();
+        const now = Date.now();
+        passage.questions.forEach((q, qi) => {
+          const key = `r:${passageNo}:${q.n}`;
+          wrongList = wrongList.filter((w) => w.id !== key);
+          if (answers[qi] !== q.answer) {
+            wrongList.push({
+              id: key,
+              type: "r",
+              p: passageNo,
+              q: q.n,
+              chosen: answers[qi] || "未答",
+              ts: now,
+            });
+          }
+        });
+        const oldRec = prev.reading[passageNo] || {
+          best: 0,
+          last: 0,
+          total: passage.questions.length,
+        };
+        const next: StudyStore = {
+          ...prev,
+          reading: {
+            ...prev.reading,
+            [passageNo]: {
+              best: Math.max(oldRec.best, score),
+              last: score,
+              total: passage.questions.length,
+              updatedAt: now,
+            },
+          },
+          wrong: wrongList,
+        };
+        saveStore(next);
+        return next;
+      });
+    },
+    []
+  );
 
   const handleCompleteMock = useCallback(
     (params: {
-      mode: "full" | "sprint";
-      durationSec: number;
-      tfResults: Array<{
-        question: ObjectiveQuestion;
-        chosen: number | null;
-        correct: boolean;
-      }>;
-      termResults: Array<{
-        question: ObjectiveQuestion;
-        chosen: number | null;
-        correct: boolean;
-      }>;
-      matchingResults: Array<{
-        question: ObjectiveQuestion;
-        chosen: number | null;
-        correct: boolean;
-      }>;
-      readingResults: Array<{
-        passage: ReadingPassage;
-        answers: string[];
-        score: number;
-      }>;
-      clozeResults: Array<{
-        passage: ClozePassage;
-        filled: string[];
-        score: number;
-      }>;
+      mode: "paper" | "random";
+      paperKey?: string;
+      listeningExam?: ListeningExam;
+      listeningAnswers: string[];
+      clozePassage: ClozePassage;
+      clozeFilled: string[];
+      matchingPassage: MatchingPassage;
+      matchingAnswers: string[];
+      readingPassages: [ReadingPassage, ReadingPassage];
+      readingAnswers: [string[], string[]];
       writingDraft?: { taskId: string; text: string };
+      translationDraft?: { taskId: string; text: string };
       record: MockExamRecord;
     }) => {
       setStore((prev) => {
         let wrongList = prev.wrong.slice();
-        const readingMap = { ...prev.reading };
+        const listeningMap = { ...prev.listening };
         const clozeMap = { ...prev.cloze };
-        const objectiveMap = { ...(prev.objective || {}) };
+        const matchingMap = { ...prev.matching };
+        const readingMap = { ...prev.reading };
         const drafts = { ...(prev.drafts || {}) };
         const now = Date.now();
 
-        for (const item of [
-          ...params.tfResults,
-          ...params.termResults,
-          ...params.matchingResults,
-        ]) {
-          const q = item.question;
-          const key = `${q.mode}:${q.id}`;
+        if (params.listeningExam) {
+          const lex = params.listeningExam;
+          let lScore = 0;
+          lex.questions.forEach((q, qi) => {
+            const key = `l:${lex.id}:${q.qNo}`;
+            wrongList = wrongList.filter((w) => w.id !== key);
+            if (params.listeningAnswers[qi] === q.answer) {
+              lScore += 1;
+            } else {
+              wrongList.push({
+                id: key,
+                type: "l",
+                paperKey: lex.id,
+                qNo: q.qNo,
+                chosen: params.listeningAnswers[qi] || "未答",
+                ts: now,
+              });
+            }
+          });
+          const oldL = listeningMap[lex.id] || {
+            best: 0,
+            last: 0,
+            total: lex.questions.length,
+          };
+          listeningMap[lex.id] = {
+            best: Math.max(oldL.best, lScore),
+            last: lScore,
+            total: lex.questions.length,
+            updatedAt: now,
+          };
+        }
+
+        const c = params.clozePassage;
+        let cScore = 0;
+        c.answers.forEach((ans, i) => {
+          const key = `c:${c.no}:${i}`;
           wrongList = wrongList.filter((w) => w.id !== key);
-          const canonicalQ = ALL_OBJECTIVES.find((oq) => oq.id === q.id);
-          const chosenText =
-            item.chosen !== null ? q.options[item.chosen] : undefined;
-          const mappedIdx =
-            canonicalQ && chosenText !== undefined
-              ? canonicalQ.options.indexOf(chosenText)
-              : -1;
-          const canonicalChosen =
-            mappedIdx >= 0 ? mappedIdx : item.chosen;
-          if (canonicalChosen !== null) {
-            objectiveMap[q.id] = {
-              correct: item.correct,
-              chosen: canonicalChosen,
-              updatedAt: now,
-            };
-          }
-          if (!item.correct) {
+          if ((params.clozeFilled[i] || "").toLowerCase() === ans.toLowerCase()) {
+            cScore += 1;
+          } else {
             wrongList.push({
               id: key,
-              type: q.mode,
-              qid: q.id,
-              chosenIdx: canonicalChosen ?? undefined,
-              chosen: chosenText || "未答",
+              type: "c",
+              u: c.no,
+              i,
+              chosen: params.clozeFilled[i] || "未填",
               ts: now,
             });
           }
-        }
+        });
+        const oldC = clozeMap[c.no] || { best: 0, last: 0, total: c.answers.length };
+        clozeMap[c.no] = {
+          best: Math.max(oldC.best, cScore),
+          last: cScore,
+          total: c.answers.length,
+          updatedAt: now,
+        };
 
-        for (const rr of params.readingResults) {
-          rr.passage.questions.forEach((q, qi) => {
-            const key = `r:${rr.passage.no}:${q.n}`;
+        const m = params.matchingPassage;
+        let mScore = 0;
+        m.statements.forEach((st, i) => {
+          const key = `m:${m.id}:${st.qNo}`;
+          wrongList = wrongList.filter((w) => w.id !== key);
+          if ((params.matchingAnswers[i] || "") === st.answer) {
+            mScore += 1;
+          } else {
+            wrongList.push({
+              id: key,
+              type: "m",
+              paperKey: m.id,
+              qNo: st.qNo,
+              chosen: params.matchingAnswers[i] || "未答",
+              ts: now,
+            });
+          }
+        });
+        const oldM = matchingMap[m.id] || {
+          best: 0,
+          last: 0,
+          total: m.statements.length,
+        };
+        matchingMap[m.id] = {
+          best: Math.max(oldM.best, mScore),
+          last: mScore,
+          total: m.statements.length,
+          updatedAt: now,
+        };
+
+        params.readingPassages.forEach((r, rIdx) => {
+          const ansList = params.readingAnswers[rIdx];
+          let rScore = 0;
+          r.questions.forEach((q, qi) => {
+            const key = `r:${r.no}:${q.n}`;
             wrongList = wrongList.filter((w) => w.id !== key);
-            if (rr.answers[qi] !== q.answer) {
+            if (ansList[qi] === q.answer) {
+              rScore += 1;
+            } else {
               wrongList.push({
                 id: key,
                 type: "r",
-                p: rr.passage.no,
+                p: r.no,
                 q: q.n,
-                chosen: rr.answers[qi] || "未答",
+                chosen: ansList[qi] || "未答",
                 ts: now,
               });
             }
           });
-          const old = readingMap[rr.passage.no] || {
+          const oldR = readingMap[r.no] || {
             best: 0,
             last: 0,
-            total: rr.passage.questions.length,
+            total: r.questions.length,
           };
-          readingMap[rr.passage.no] = {
-            best: Math.max(old.best, rr.score),
-            last: rr.score,
-            total: rr.passage.questions.length,
+          readingMap[r.no] = {
+            best: Math.max(oldR.best, rScore),
+            last: rScore,
+            total: r.questions.length,
             updatedAt: now,
           };
-        }
-
-        for (const cr of params.clozeResults) {
-          cr.passage.answers.forEach((ans, i) => {
-            const key = `c:${cr.passage.no}:${i}`;
-            wrongList = wrongList.filter((w) => w.id !== key);
-            if ((cr.filled[i] || "").toLowerCase() !== ans.toLowerCase()) {
-              wrongList.push({
-                id: key,
-                type: "c",
-                u: cr.passage.no,
-                i,
-                chosen: cr.filled[i] || "未填",
-                ts: now,
-              });
-            }
-          });
-          const old = clozeMap[cr.passage.no] || {
-            best: 0,
-            last: 0,
-            total: cr.passage.answers.length,
-          };
-          clozeMap[cr.passage.no] = {
-            best: Math.max(old.best, cr.score),
-            last: cr.score,
-            total: cr.passage.answers.length,
-            updatedAt: now,
-          };
-        }
+        });
 
         if (params.writingDraft) {
           drafts[params.writingDraft.taskId] = {
@@ -500,23 +548,26 @@ export function App() {
             updatedAt: now,
           };
         }
+        if (params.translationDraft) {
+          drafts[params.translationDraft.taskId] = {
+            text: params.translationDraft.text,
+            updatedAt: now,
+          };
+        }
 
-        const mockHistory = [params.record, ...(prev.mockHistory || [])].slice(
-          0,
-          10
-        );
-
-        const nextStore: StudyStore = {
+        const mockHistory = [params.record, ...(prev.mockHistory || [])].slice(0, 15);
+        const next: StudyStore = {
           ...prev,
-          reading: readingMap,
+          listening: listeningMap,
           cloze: clozeMap,
-          objective: objectiveMap,
+          matching: matchingMap,
+          reading: readingMap,
           wrong: wrongList,
           drafts,
           mockHistory,
         };
-        saveStore(nextStore);
-        return nextStore;
+        saveStore(next);
+        return next;
       });
     },
     []
@@ -549,6 +600,93 @@ export function App() {
   const bookmarkSet = new Set(store.bookmarks || []);
 
   const renderView = () => {
+    if (route.view === "listening-list") {
+      return (
+        <ListeningListView
+          listenings={LISTENINGS}
+          store={store}
+          onNavigate={navigate}
+        />
+      );
+    }
+
+    if (route.view === "listening") {
+      const exam = listeningById(route.id);
+      if (!exam) return null;
+      const idx = LISTENINGS.findIndex((l) => l.id === exam.id);
+      return (
+        <ListeningPracticeView
+          exam={exam}
+          prevExam={LISTENINGS[idx - 1]}
+          nextExam={LISTENINGS[idx + 1]}
+          store={store}
+          onSubmitListening={handleSubmitListening}
+          onNavigate={navigate}
+          onToast={showToast}
+        />
+      );
+    }
+
+    if (route.view === "cloze-list") {
+      return (
+        <ClozeListView clozes={CLOZES} store={store} onNavigate={navigate} />
+      );
+    }
+
+    if (route.view === "cloze") {
+      const passage = clozeByNo(route.no);
+      if (!passage) return null;
+      const idx = CLOZES.findIndex((c) => c.no === passage.no);
+      return (
+        <ClozePracticeView
+          passage={passage}
+          prevPassage={CLOZES[idx - 1]}
+          nextPassage={CLOZES[idx + 1]}
+          store={store}
+          onCheckCloze={handleCheckCloze}
+          onNavigate={navigate}
+          onToast={showToast}
+        />
+      );
+    }
+
+    if (route.view === "matching-list") {
+      return (
+        <MatchingListView
+          matchings={MATCHINGS}
+          store={store}
+          onNavigate={navigate}
+        />
+      );
+    }
+
+    if (route.view === "matching") {
+      const passage = matchingById(route.id);
+      if (!passage) return null;
+      const idx = MATCHINGS.findIndex((m) => m.id === passage.id);
+      return (
+        <MatchingPracticeView
+          passage={passage}
+          prevPassage={MATCHINGS[idx - 1]}
+          nextPassage={MATCHINGS[idx + 1]}
+          store={store}
+          onSubmitMatching={handleSubmitMatching}
+          onNavigate={navigate}
+          onToast={showToast}
+        />
+      );
+    }
+
+    if (route.view === "reading-list") {
+      return (
+        <ReadingListView
+          readings={READINGS}
+          store={store}
+          onNavigate={navigate}
+        />
+      );
+    }
+
     if (route.view === "reading") {
       const passage = readingByNo(route.no);
       if (!passage) return null;
@@ -572,39 +710,12 @@ export function App() {
       );
     }
 
-    if (route.view === "cloze-list") {
-      return (
-        <ClozeListView
-          clozes={CLOZES}
-          zongce={ZONGCE}
-          store={store}
-          onNavigate={navigate}
-        />
-      );
-    }
-
-    if (route.view === "cloze") {
-      const passage = clozeByNo(route.no);
-      if (!passage) return null;
-      const group = passage.group === "zc" ? ZONGCE : CLOZES;
-      const idx = group.findIndex((c) => c.no === passage.no);
-      return (
-        <ClozePracticeView
-          passage={passage}
-          prevPassage={group[idx - 1]}
-          nextPassage={group[idx + 1]}
-          store={store}
-          onCheckCloze={handleCheckCloze}
-          onNavigate={navigate}
-          onToast={showToast}
-        />
-      );
-    }
-
     if (route.view === "writing-list") {
       return (
         <WritingListView
           writings={WRITINGS}
+          translations={TRANSLATIONS}
+          initialTab={route.tab}
           store={store}
           onNavigate={navigate}
         />
@@ -630,14 +741,19 @@ export function App() {
       );
     }
 
-    if (route.view === "objective") {
+    if (route.view === "translation") {
+      const task = translationById(route.id);
+      if (!task) return null;
+      const idx = TRANSLATIONS.findIndex((t) => t.id === task.id);
       return (
-        <ObjectiveDrillView
-          mode={route.mode}
+        <TranslationPracticeView
+          task={task}
+          prevTask={TRANSLATIONS[idx - 1]}
+          nextTask={TRANSLATIONS[idx + 1]}
           store={store}
-          onAnswerObjective={handleAnswerObjective}
-          onResetObjective={handleResetObjective}
-          onResetObjectiveMode={handleResetObjectiveMode}
+          isBookmarked={bookmarkSet.has(`t:${task.id}`)}
+          onToggleBookmark={handleToggleBookmark}
+          onSaveDraft={handleSaveDraft}
           onNavigate={navigate}
           onToast={showToast}
         />
@@ -659,6 +775,7 @@ export function App() {
       return (
         <MockExamView
           store={store}
+          initialPaperKey={route.paperKey}
           onCompleteMock={handleCompleteMock}
           onNavigate={navigate}
         />
@@ -679,7 +796,7 @@ export function App() {
     if (route.view === "bank") {
       return (
         <BankHubView
-          data={QUESTION_BANK}
+          data={CET6_BANK}
           store={store}
           onNavigate={navigate}
           onImportStore={handleImportStore}
@@ -689,8 +806,9 @@ export function App() {
     }
 
     return (
-      <ReadingListView
-        readings={READINGS}
+      <PaperListView
+        papers={CET6_PAPERS}
+        vocabCount={CET6_VOCAB.length}
         store={store}
         onNavigate={navigate}
       />
@@ -698,35 +816,29 @@ export function App() {
   };
 
   return (
-    <>
+    <div className="app-shell">
       <TopBar
         route={route}
         store={store}
+        totalListening={LISTENINGS.length}
         totalReading={READINGS.length}
-        totalCloze={ALL_CLOZES.length}
-        totalObjective={ALL_OBJECTIVES.length}
         theme={theme}
         onThemeChange={setTheme}
         onNavigate={navigate}
       />
-
-      <main className="wrap">{renderView()}</main>
-
-      <footer className="foot">
-        内容已同步完整真题库（正误判断 {TF_QUESTIONS.length} 题、名词解释{" "}
-        {TERM_QUESTIONS.length} 题、句意搭配 {MATCHING_QUESTIONS.length} 题、完型填空{" "}
-        {ALL_CLOZES.length} 篇、阅读理解 {READINGS.length} 篇 × 5 题、写作{" "}
-        {WRITINGS.length} 题，均配中文译文与原文依据），仅供个人学习使用。
+      <main className="app-main">{renderView()}</main>
+      <footer className="app-footer">
+        <span className="footer-note">
+          大学英语六级 CET-6 近三年真题库（2023.06–2026.06） · 21 套全真套卷 · 14 套听力音频 · 2,487 词汇
+        </span>
+        <span>作答记录与草稿自动保存于浏览器本地</span>
       </footer>
-
-      <div
-        className={`toast${toastMsg ? " show" : ""}`}
-        role="status"
-        aria-live="polite"
-      >
-        {toastMsg || ""}
-      </div>
-    </>
+      {toastMsg && (
+        <div className="toast" role="status" aria-live="polite">
+          {toastMsg}
+        </div>
+      )}
+    </div>
   );
 }
 

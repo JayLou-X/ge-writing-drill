@@ -1,66 +1,62 @@
-import rawBank from "./question-bank.json";
+import rawBank from "./cet6-bank.json";
+import rawVocab from "./cet6-vocab.json";
 import type {
+  Cet6BankData,
+  Cet6PaperMeta,
+  Cet6VocabRaw,
   ClozePassage,
-  ObjectiveMode,
-  ObjectiveQuestion,
-  QuestionBankData,
+  ListeningExam,
+  MatchingPassage,
   ReadingPassage,
+  TranslationTask,
   WritingTask,
 } from "../types/quiz";
 
-const bank = rawBank as unknown as QuestionBankData;
+const bank = rawBank as unknown as Cet6BankData;
+export const CET6_VOCAB: Cet6VocabRaw[] = rawVocab as unknown as Cet6VocabRaw[];
 
-export const READINGS: ReadingPassage[] = bank.readings;
+export const CET6_PAPERS: Cet6PaperMeta[] = bank.papers;
+export const LISTENINGS: ListeningExam[] = bank.listenings;
 export const CLOZES: ClozePassage[] = bank.clozes;
-export const ZONGCE: ClozePassage[] = [...(bank.zongce || [])].sort(
-  (a, b) => (a.seq || 0) - (b.seq || 0)
-);
-export const ALL_CLOZES: ClozePassage[] = [...CLOZES, ...ZONGCE];
-export const WRITINGS: WritingTask[] = bank.writings || [];
-export const UNIT_WRITINGS: WritingTask[] = WRITINGS.filter(
-  (w) => w.group === "unit"
-);
-export const ZONGXUN_WRITINGS: WritingTask[] = WRITINGS.filter(
-  (w) => w.group === "zongxun"
-);
+export const MATCHINGS: MatchingPassage[] = bank.matchings;
+export const READINGS: ReadingPassage[] = bank.readings;
+export const WRITINGS: WritingTask[] = bank.writings;
+export const TRANSLATIONS: TranslationTask[] = bank.translations;
 
-export const TF_QUESTIONS: ObjectiveQuestion[] = bank.tf || [];
-export const TERM_QUESTIONS: ObjectiveQuestion[] = bank.terms || [];
-export const MATCHING_QUESTIONS: ObjectiveQuestion[] = bank.matching || [];
-export const ALL_OBJECTIVES: ObjectiveQuestion[] = [
-  ...TF_QUESTIONS,
-  ...TERM_QUESTIONS,
-  ...MATCHING_QUESTIONS,
-];
-
-export const QUESTION_BANK: QuestionBankData = {
-  readings: READINGS,
+export const CET6_BANK: Cet6BankData = {
+  papers: CET6_PAPERS,
+  listenings: LISTENINGS,
   clozes: CLOZES,
-  zongce: ZONGCE,
+  matchings: MATCHINGS,
+  readings: READINGS,
   writings: WRITINGS,
-  tf: TF_QUESTIONS,
-  terms: TERM_QUESTIONS,
-  matching: MATCHING_QUESTIONS,
+  translations: TRANSLATIONS,
 };
 
-export function readingByNo(no: number): ReadingPassage | undefined {
-  return READINGS.find((r) => r.no === no);
+export function paperByKey(paperKey: string): Cet6PaperMeta | undefined {
+  return CET6_PAPERS.find((p) => p.paperKey === paperKey);
+}
+
+export function listeningById(id: string): ListeningExam | undefined {
+  return LISTENINGS.find((l) => l.id === id);
 }
 
 export function clozeByNo(no: number): ClozePassage | undefined {
-  return ALL_CLOZES.find((c) => c.no === no);
+  return CLOZES.find((c) => c.no === no);
+}
+
+export function matchingById(id: string): MatchingPassage | undefined {
+  return MATCHINGS.find((m) => m.id === id);
+}
+
+export function readingByNo(no: number): ReadingPassage | undefined {
+  return READINGS.find((r) => r.no === no);
 }
 
 export function writingById(id: string): WritingTask | undefined {
   return WRITINGS.find((w) => w.id === id);
 }
 
-export function objectivesByMode(mode: ObjectiveMode): ObjectiveQuestion[] {
-  if (mode === "tf") return TF_QUESTIONS;
-  if (mode === "terms") return TERM_QUESTIONS;
-  return MATCHING_QUESTIONS;
-}
-
-export function objectiveById(id: string): ObjectiveQuestion | undefined {
-  return ALL_OBJECTIVES.find((q) => q.id === id);
+export function translationById(id: string): TranslationTask | undefined {
+  return TRANSLATIONS.find((t) => t.id === id);
 }

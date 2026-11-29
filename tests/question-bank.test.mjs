@@ -3,155 +3,123 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { OBJECTIVE_BANK_VERSION, parseStudyStore } from "../src/lib/storage.ts";
+import { buildCategoryTxt, parseStudyStore } from "../src/lib/storage.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SRC_BANK_PATH = path.join(ROOT, "src/data/question-bank.json");
-const DATA_BANK_PATH = path.join(ROOT, "data/question-bank.json");
+const BANK_PATH = path.join(ROOT, "src/data/cet6-bank.json");
+const VOCAB_PATH = path.join(ROOT, "src/data/cet6-vocab.json");
 
-const srcRaw = fs.readFileSync(SRC_BANK_PATH, "utf8");
-const dataRaw = fs.readFileSync(DATA_BANK_PATH, "utf8");
-const bank = JSON.parse(srcRaw);
+const bank = JSON.parse(fs.readFileSync(BANK_PATH, "utf8"));
+const vocab = JSON.parse(fs.readFileSync(VOCAB_PATH, "utf8"));
 
-test("src/data/question-bank.json and data/question-bank.json are identical", () => {
-  assert.equal(srcRaw, dataRaw);
+test("CET-6 archive includes 21 papers (2023.06–2026.06) including latest 18 sets (2023.12–2026.06)", () => {
+  assert.equal(bank.papers.length, 21);
+  const latest18 = bank.papers.filter((p) => p.isLatest18);
+  assert.equal(latest18.length, 18);
+  const keys = new Set(bank.papers.map((p) => p.paperKey));
+  assert.equal(keys.size, 21);
+  assert.ok(keys.has("2026-06-1"));
+  assert.ok(keys.has("2025-12-1"));
+  assert.ok(keys.has("2024-06-1"));
+  assert.ok(keys.has("2023-12-1"));
+  assert.ok(keys.has("2023-06-1"));
 });
 
-test("tf questions have fixed True/False options, valid answers, and no term/match ID prefixes", () => {
-  assert.equal(bank.tf.length, 55);
-  for (const q of bank.tf) {
-    assert.deepEqual(q.options, ["True", "False"], `Unexpected tf options for ${q.id}`);
-    assert.ok(q.answer === 0 || q.answer === 1, `Bad tf answer for ${q.id}: ${q.answer}`);
-    assert.equal(/^(term|match)/i.test(q.id), false, `TF id collision risk: ${q.id}`);
-  }
-});
-
-for (const [mode, expectedCount] of [
-  ["terms", 52],
-  ["matching", 37],
-]) {
-  test(`${mode} options are unique, valid, and answers are balanced across slots 0..3`, () => {
-    const list = bank[mode];
-    assert.equal(list.length, expectedCount);
-
-    const counts = [0, 0, 0, 0];
-    for (const q of list) {
-      assert.equal(q.options.length, 4, `${mode}:${q.id} should have 4 options`);
-      assert.equal(new Set(q.options).size, 4, `${mode}:${q.id} has duplicate options`);
-      assert.ok(q.answer >= 0 && q.answer < 4, `${mode}:${q.id} answer out of range: ${q.answer}`);
-      counts[q.answer] += 1;
+test("CET-6 listenings cover all 14 Set 1/Set 2 exams with valid audio files on disk and 25 Qs each", () => {
+  assert.equal(bank.listenings.length, 14);
+  for (const l of bank.listenings) {
+    assert.equal(l.questions.length, 25, `${l.paperKey} should have 25 listening questions`);
+    assert.equal(l.groups.length, 7, `${l.paperKey} should have 7 transcript groups`);
+    assert.ok(l.audioUrl?.startsWith("./audio/cet6_"), `Unexpected audioUrl: ${l.audioUrl}`);
+    const audioFile = path.join(ROOT, "public", l.audioUrl.replace(/^\.\//, ""));
+    assert.ok(fs.existsSync(audioFile), `Missing MP4 audio file: ${audioFile}`);
+    assert.ok(fs.statSync(audioFile).size > 5_000_000, `Audio file suspiciously small: ${audioFile}`);
+    for (const q of l.questions) {
+      assert.equal(q.options.length, 4, `${l.paperKey} Q${q.qNo} missing 4 options`);
+      assert.ok(["A", "B", "C", "D"].includes(q.answer), `${l.paperKey} Q${q.qNo} invalid answer ${q.answer}`);
     }
-
-    for (let slot = 0; slot < 4; slot += 1) {
-      assert.ok(counts[slot] > 0, `${mode} slot ${slot} count is 0: ${JSON.stringify(counts)}`);
-    }
-    const maxCount = Math.max(...counts);
-    assert.ok(
-      maxCount / list.length <= 0.4,
-      `${mode} answer distribution skewed (${maxCount}/${list.length}): ${JSON.stringify(counts)}`
-    );
-  });
-}
-
-test("readings cover 22 passages / 110 questions with balanced A/B/C/D distribution", () => {
-  assert.equal(bank.readings.length, 22);
-  const allQuestions = bank.readings.flatMap((r) => r.questions);
-  assert.equal(allQuestions.length, 110);
-
-  const counts = { A: 0, B: 0, C: 0, D: 0 };
-  for (const q of allQuestions) {
-    assert.ok(q.answer in counts, `Unexpected reading answer ${q.answer}`);
-    counts[q.answer] += 1;
   }
-
-  for (const letter of ["A", "B", "C", "D"]) {
-    assert.ok(counts[letter] > 0, `readings missing answer ${letter}`);
-  }
-  const maxCount = Math.max(...Object.values(counts));
-  assert.ok(
-    maxCount / allQuestions.length <= 0.4,
-    `readings answer distribution skewed (${maxCount}/${allQuestions.length}): ${JSON.stringify(counts)}`
-  );
 });
 
-test("clozes ch1-ch5 banks contain all answer words and are not in sequential answer order", () => {
-  assert.equal(bank.clozes.length, 5);
+test("CET-6 Section A clozes (21), Section B matchings (21), Section C readings (42), writings (21), translations (21) are complete", () => {
+  assert.equal(bank.clozes.length, 21);
   for (const c of bank.clozes) {
-    const bankWords = c.bank.map((entry) => entry.word);
+    assert.equal(c.answers.length, 10, `${c.paperKey} cloze answer count != 10`);
+    assert.equal(c.bank.length, 15, `${c.paperKey} cloze bank count != 15`);
+    const blanks = c.text.split("___").length - 1;
+    assert.equal(blanks, 10, `${c.paperKey} cloze blank placeholder count != 10`);
+    const words = new Set(c.bank.map((b) => b.word));
     for (const ans of c.answers) {
-      assert.ok(bankWords.includes(ans), `${c.id} bank missing answer word "${ans}"`);
+      assert.ok(words.has(ans), `${c.paperKey} cloze missing answer word ${ans} in bank`);
     }
-    const isExactSequentialOrder = c.answers.every((ans, idx) => bankWords[idx] === ans);
-    assert.equal(
-      isExactSequentialOrder,
-      false,
-      `${c.id} word bank is still in 1:1 sequential answer order`
-    );
+  }
+
+  assert.equal(bank.matchings.length, 21);
+  for (const m of bank.matchings) {
+    assert.equal(m.statements.length, 10, `${m.paperKey} matching statement count != 10`);
+    const labels = new Set(m.paragraphs.map((p) => p.label));
+    assert.ok(labels.size >= 8, `${m.paperKey} too few paragraphs`);
+    for (const st of m.statements) {
+      assert.ok(labels.has(st.answer), `${m.paperKey} Q${st.qNo} invalid paragraph answer ${st.answer}`);
+    }
+  }
+
+  assert.equal(bank.readings.length, 42);
+  for (const r of bank.readings) {
+    assert.equal(r.questions.length, 5, `${r.id} reading question count != 5`);
+    assert.ok((r.zhPassage || "").length > 80, `${r.id} missing Chinese translation`);
+    for (const q of r.questions) {
+      assert.equal(q.options.length, 4);
+      assert.ok(["A", "B", "C", "D"].includes(q.answer));
+    }
+  }
+
+  assert.equal(bank.writings.length, 21);
+  for (const w of bank.writings) {
+    assert.ok(w.prompt.length > 40);
+    assert.ok((w.samples[0]?.content || "").length > 100, `${w.id} missing model essay`);
+  }
+
+  assert.equal(bank.translations.length, 21);
+  for (const t of bank.translations) {
+    assert.ok(t.prompt.length > 40);
+    assert.ok(t.referenceTranslation.length > 80, `${t.id} missing reference translation`);
   }
 });
 
-test("parseStudyStore migrates pre-v2 stores without dropping TF, reading, cloze, drafts, bookmarks, vocab, or mocks", () => {
-  const basePayload = {
-    reading: { 1: { best: 4, last: 4, total: 5, updatedAt: 100 } },
-    cloze: { 1: { best: 9, last: 8, total: 10, updatedAt: 200 } },
-    objective: {
-      "tf1-1": { correct: true, chosen: 0, updatedAt: 111 },
-      "term1-1": { correct: true, chosen: 0, updatedAt: 222 },
-      "match1-1": { correct: false, chosen: 1, updatedAt: 333 },
-    },
-    wrong: [
-      { id: "tf:tf1-2", type: "tf", qid: "tf1-2", chosenIdx: 1, chosen: "False", ts: 10 },
-      { id: "terms:term1-2", type: "terms", qid: "term1-2", chosenIdx: 2, chosen: "Old", ts: 20 },
-      { id: "matching:match1-1", type: "matching", qid: "match1-1", chosenIdx: 1, chosen: "Old", ts: 30 },
-      { id: "r:1:2", type: "r", p: 1, q: 2, chosen: "A", ts: 40 },
-      { id: "c:1:0", type: "c", u: 1, i: 0, chosen: "foo", ts: 50 },
-    ],
-    bookmarks: ["r:1", "w:wt1"],
-    drafts: { wt1: { text: "Dear Sir,", updatedAt: 400 } },
-    vocabMastered: ["banquet"],
-    mockHistory: [{ id: "mock-1", mode: "sprint", score: 40, total: 56, durationSec: 120, completedAt: 500, details: "ok" }],
-  };
+test("CET-6 vocabulary has 2487 core words with phonetic, meaning, and 2023-2026 true-exam examples", () => {
+  assert.equal(vocab.length, 2487);
+  const terms = new Set(vocab.map((v) => v.term.toLowerCase()));
+  assert.equal(terms.size, 2487);
+  let withExample = 0;
+  for (const item of vocab) {
+    assert.ok(item.phonetic, `Missing phonetic for ${item.term}`);
+    assert.ok(item.meaning, `Missing meaning for ${item.term}`);
+    if (item.example) withExample += 1;
+  }
+  assert.ok(withExample >= 1000, `Expected >=1000 vocab exam examples, got ${withExample}`);
+});
 
-  for (const staleVersion of [undefined, 1]) {
-    const input = staleVersion === undefined ? basePayload : { ...basePayload, objectiveVersion: staleVersion };
-    const migrated = parseStudyStore(input);
-    assert.ok(migrated);
-    assert.equal(migrated.objectiveVersion, OBJECTIVE_BANK_VERSION);
-    assert.deepEqual(migrated.objective, {
-      "tf1-1": { correct: true, chosen: 0, updatedAt: 111 },
-    });
-    assert.deepEqual(
-      migrated.wrong.map((w) => w.id),
-      ["tf:tf1-2", "r:1:2", "c:1:0"]
-    );
-    assert.deepEqual(migrated.reading, basePayload.reading);
-    assert.deepEqual(migrated.cloze, basePayload.cloze);
-    assert.deepEqual(migrated.bookmarks, basePayload.bookmarks);
-    assert.deepEqual(migrated.drafts, basePayload.drafts);
-    assert.deepEqual(migrated.vocabMastered, basePayload.vocabMastered);
-    assert.deepEqual(migrated.mockHistory, basePayload.mockHistory);
+test("buildCategoryTxt exports clean question+answer TXT without explanation boilerplate", () => {
+  for (const cat of ["listenings", "clozes", "matchings", "readings", "writings", "translations"]) {
+    const out = buildCategoryTxt(bank, cat);
+    assert.ok(out.length > 1000, `Empty TXT export for ${cat}`);
+    assert.equal(out.includes("懒笔记"), false, `Unexpected branding leaked in ${cat}`);
+    assert.equal(/(?:^|[:：]\s*)undefined(?:\s|$)/m.test(out), false, `Unexpected missing value in ${cat}`);
   }
 });
 
-test("parseStudyStore keeps terms and matching entries when objectiveVersion matches current version", () => {
-  const v2Input = {
-    reading: {},
-    cloze: {},
-    objectiveVersion: OBJECTIVE_BANK_VERSION,
-    objective: {
-      "tf1-1": { correct: true, chosen: 0, updatedAt: 111 },
-      "term1-1": { correct: true, chosen: 2, updatedAt: 222 },
-      "match1-1": { correct: false, chosen: 3, updatedAt: 333 },
-    },
-    wrong: [
-      { id: "terms:term1-2", type: "terms", qid: "term1-2", chosenIdx: 2, chosen: "Option", ts: 20 },
-      { id: "matching:match1-1", type: "matching", qid: "match1-1", chosenIdx: 3, chosen: "Option", ts: 30 },
-    ],
-  };
-
-  const parsed = parseStudyStore(v2Input);
-  assert.ok(parsed);
-  assert.equal(parsed.objectiveVersion, OBJECTIVE_BANK_VERSION);
-  assert.deepEqual(parsed.objective, v2Input.objective);
-  assert.deepEqual(parsed.wrong, v2Input.wrong);
+test("parseStudyStore validates CET-6 study store schema cleanly", () => {
+  assert.equal(parseStudyStore(null), null);
+  assert.equal(parseStudyStore({ foo: 1 }), null);
+  const valid = parseStudyStore({
+    listening: { "2026-06-1": { best: 20, last: 20, total: 25, updatedAt: 1 } },
+    matching: { "2026-06-1": { best: 9, last: 9, total: 10, updatedAt: 2 } },
+    wrong: [{ id: "l:2026-06-1:1", type: "l", paperKey: "2026-06-1", qNo: 1, chosen: "A", ts: 3 }],
+    vocabMastered: ["v:likely"],
+  });
+  assert.ok(valid);
+  assert.equal(valid.listening["2026-06-1"].best, 20);
+  assert.equal(valid.matching["2026-06-1"].best, 9);
+  assert.deepEqual(valid.vocabMastered, ["v:likely"]);
 });

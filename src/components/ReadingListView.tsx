@@ -9,7 +9,7 @@ interface ReadingListViewProps {
   onNavigate: (hash: string) => void;
 }
 
-type ReadingFilter = "all" | "todo" | "partial" | "perfect" | "bookmarked";
+type ReadingFilter = "all" | "latest18" | "todo" | "partial" | "perfect" | "bookmarked";
 
 export function ReadingListView({
   readings,
@@ -41,12 +41,20 @@ export function ReadingListView({
       else partial += 1;
       if (bookmarks.has(`r:${r.no}`)) bookmarked += 1;
     }
-    return { all: readings.length, todo, partial, perfect, bookmarked };
+    return {
+      all: readings.length,
+      latest18: readings.filter((r) => r.isLatest18).length,
+      todo,
+      partial,
+      perfect,
+      bookmarked,
+    };
   }, [bookmarks, readings, store.reading]);
 
   const filteredReadings = useMemo(() => {
     return readings.filter((r) => {
       const rec = store.reading[r.no];
+      if (filter === "latest18") return r.isLatest18;
       if (filter === "todo") return !rec;
       if (filter === "perfect") return Boolean(rec && rec.best >= r.questions.length);
       if (filter === "partial") return Boolean(rec && rec.best < r.questions.length);
@@ -66,10 +74,10 @@ export function ReadingListView({
     <section>
       <div className="hero">
         <div>
-          <div className="hero-eyebrow">Reading Comprehension</div>
-          <h1>阅读理解 · {readings.length} 篇精读训练</h1>
+          <div className="hero-eyebrow">CET-6 Section C · Careful Reading (Q46–55)</div>
+          <h1>仔细阅读 · {readings.length} 篇真题精读训练</h1>
           <p className="hero-desc">
-            已同步完整真题库 {readings.length} 篇自然段落阅读（共 {stats.totalQuestions} 题），内置逐段中文译文、逐题原文证据定位、划词高亮与错题收集。
+            已同步 2023.06–2026.06 共 {readings.length} 篇六级仔细阅读真题（共 {stats.totalQuestions} 题），内置逐段中文译文、原文证据句高亮定位、划词笔记与错题收集。
           </p>
         </div>
 
@@ -106,7 +114,7 @@ export function ReadingListView({
               className="btn subtle"
               onClick={() => onNavigate("#/mock")}
             >
-              进入 70 分钟模考
+              进入 125 分钟六级模考
             </button>
           </div>
         </div>
@@ -117,6 +125,7 @@ export function ReadingListView({
           {(
             [
               { id: "all", label: `全部 (${counts.all})` },
+              { id: "latest18", label: `近 6 考期 18 套 (${counts.latest18})` },
               { id: "todo", label: `未完成 (${counts.todo})` },
               { id: "partial", label: `待满分 (${counts.partial})` },
               { id: "perfect", label: `已满分 (${counts.perfect})` },

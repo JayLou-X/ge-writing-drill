@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ClozeBankItem, ClozePassage, StudyStore } from "../types/quiz";
-import { pct, randomShuffle, seededShuffle } from "../lib/storage";
+import { pct, randomShuffle } from "../lib/storage";
 import { isSpeechSupported, speakEnglish } from "../lib/speech";
 import { ShuffleIcon, VolumeIcon } from "./Icons";
 
@@ -39,9 +39,7 @@ export function ClozePracticeView({
     [passage.answers]
   );
 
-  const [bank, setBank] = useState<ClozeBankItem[]>(() =>
-    seededShuffle(passage.bank, passage.no * 17 + 5)
-  );
+  const [bank, setBank] = useState<ClozeBankItem[]>(() => passage.bank);
   const [filled, setFilled] = useState<Array<string | null>>(() =>
     new Array(blanksCount).fill(null)
   );
@@ -56,7 +54,7 @@ export function ClozePracticeView({
   const speechAvailable = isSpeechSupported();
 
   useEffect(() => {
-    setBank(seededShuffle(passage.bank, passage.no * 17 + 5));
+    setBank(passage.bank);
     setFilled(new Array(passage.answers.length).fill(null));
     setChecked(false);
     setSelectedWord(null);
@@ -350,6 +348,7 @@ export function ClozePracticeView({
                   className={cls}
                   onClick={() => handleChipClick(b.word)}
                 >
+                  {b.key && <span className="chip-pos">{b.key}.</span>}
                   <span>{b.word}</span>
                   {usedTimes > 0 && (
                     <span className="chip-use tabular">×{usedTimes}</span>
@@ -419,7 +418,7 @@ export function ClozePracticeView({
                             : `选中第 ${tok.index + 1} 空`
                         }
                       >
-                        <span className="blank-idx tabular">{tok.index + 1}</span>
+                        <span className="blank-idx tabular">{26 + tok.index}</span>
                         <span>{val || "______"}</span>
                       </button>
                       {checked && !isOk && (
@@ -467,9 +466,20 @@ export function ClozePracticeView({
                   className="btn primary"
                   onClick={() => onNavigate(`#/cloze/${nextPassage.no}`)}
                 >
-                  下{isZc ? "一篇" : "单元"} →
+                  下一篇 →
                 </button>
               )}
+            </div>
+          )}
+
+          {checked && passage.analyses && passage.analyses.length > 0 && (
+            <div className="zh-panel" style={{ marginTop: 14 }}>
+              <div className="zh-panel-title">逐空词性槽与搭配解析</div>
+              {passage.analyses.map((a) => (
+                <p key={a.qNo} style={{ margin: "6px 0", whiteSpace: "pre-line" }}>
+                  {a.explanation}
+                </p>
+              ))}
             </div>
           )}
 

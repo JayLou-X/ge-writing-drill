@@ -2,7 +2,7 @@
   "name": "ge-writing-drill",
   "private": true,
   "version": "1.0.0",
-  "description": "通用工程英语写作 · 精读刷题与题库中心",
+  "description": "大学英语六级 CET-6 近三年真题刷题与听力中心",
   "type": "module",
   "scripts": {
     "dev": "vite",

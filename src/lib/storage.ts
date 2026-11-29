@@ -1,27 +1,23 @@
 import type {
+  Cet6BankData,
   ClozePassage,
   MockExamRecord,
-  ObjectiveRecord,
-  QuestionBankData,
   StudyStore,
   TextHighlightRange,
   ThemeMode,
   WritingDraft,
 } from "../types/quiz";
 
-export const STORE_KEY = "eng-writing-drill-v2";
-export const LEGACY_STORE_KEY = "ge-writing-quiz-v1";
+export const STORE_KEY = "cet6-drill-v1";
 export const THEME_KEY = "eng-writing-theme";
 export const FONT_KEY = "eng-writing-font-size";
-export const HIGHLIGHT_KEY = "eng-writing-highlights-v1";
-
-export const OBJECTIVE_BANK_VERSION = 2;
+export const HIGHLIGHT_KEY = "cet6-highlights-v1";
 
 const EMPTY_STORE: StudyStore = {
-  reading: {},
+  listening: {},
   cloze: {},
-  objective: {},
-  objectiveVersion: OBJECTIVE_BANK_VERSION,
+  matching: {},
+  reading: {},
   wrong: [],
   bookmarks: [],
   drafts: {},
@@ -32,39 +28,33 @@ const EMPTY_STORE: StudyStore = {
 export function parseStudyStore(raw: unknown): StudyStore | null {
   if (!raw || typeof raw !== "object") return null;
   const obj = raw as Record<string, unknown>;
-  if (!("reading" in obj) && !("cloze" in obj) && !("wrong" in obj) && !("objective" in obj)) {
+  if (
+    !("reading" in obj) &&
+    !("cloze" in obj) &&
+    !("listening" in obj) &&
+    !("matching" in obj) &&
+    !("wrong" in obj)
+  ) {
     return null;
   }
-  const reading =
-    obj.reading && typeof obj.reading === "object" && !Array.isArray(obj.reading)
-      ? (obj.reading as StudyStore["reading"])
+  const listening =
+    obj.listening && typeof obj.listening === "object" && !Array.isArray(obj.listening)
+      ? (obj.listening as StudyStore["listening"])
       : {};
   const cloze =
     obj.cloze && typeof obj.cloze === "object" && !Array.isArray(obj.cloze)
       ? (obj.cloze as StudyStore["cloze"])
       : {};
-  const rawObjective =
-    obj.objective && typeof obj.objective === "object" && !Array.isArray(obj.objective)
-      ? (obj.objective as Record<string, ObjectiveRecord>)
+  const matching =
+    obj.matching && typeof obj.matching === "object" && !Array.isArray(obj.matching)
+      ? (obj.matching as StudyStore["matching"])
       : {};
-  const rawWrong = Array.isArray(obj.wrong) ? (obj.wrong as StudyStore["wrong"]) : [];
-  const isCurrentObjectiveVersion = obj.objectiveVersion === OBJECTIVE_BANK_VERSION;
-
-  const objective: Record<string, ObjectiveRecord> = {};
-  for (const [qid, rec] of Object.entries(rawObjective)) {
-    if (!isCurrentObjectiveVersion && /^(term|match)/i.test(qid)) {
-      continue;
-    }
-    objective[qid] = rec;
-  }
-
-  const wrong = isCurrentObjectiveVersion
-    ? rawWrong
-    : rawWrong.filter((w) => w.type !== "terms" && w.type !== "matching");
-
-  const bookmarks = Array.isArray(obj.bookmarks)
-    ? (obj.bookmarks as string[])
-    : [];
+  const reading =
+    obj.reading && typeof obj.reading === "object" && !Array.isArray(obj.reading)
+      ? (obj.reading as StudyStore["reading"])
+      : {};
+  const wrong = Array.isArray(obj.wrong) ? (obj.wrong as StudyStore["wrong"]) : [];
+  const bookmarks = Array.isArray(obj.bookmarks) ? (obj.bookmarks as string[]) : [];
   const drafts =
     obj.drafts && typeof obj.drafts === "object" && !Array.isArray(obj.drafts)
       ? (obj.drafts as Record<string, WritingDraft>)
@@ -77,10 +67,10 @@ export function parseStudyStore(raw: unknown): StudyStore | null {
     : [];
 
   return {
-    reading,
+    listening,
     cloze,
-    objective,
-    objectiveVersion: OBJECTIVE_BANK_VERSION,
+    matching,
+    reading,
     wrong,
     bookmarks,
     drafts,
@@ -96,23 +86,15 @@ export function loadStore(): StudyStore {
       const parsed = parseStudyStore(JSON.parse(raw));
       if (parsed) return parsed;
     }
-    const legacyRaw = localStorage.getItem(LEGACY_STORE_KEY);
-    if (legacyRaw) {
-      const parsed = parseStudyStore(JSON.parse(legacyRaw));
-      if (parsed) {
-        localStorage.setItem(STORE_KEY, JSON.stringify(parsed));
-        return parsed;
-      }
-    }
   } catch {
-    // ignore storage errors
+    // ignore corrupted local storage
   }
   return {
     ...EMPTY_STORE,
-    reading: {},
+    listening: {},
     cloze: {},
-    objective: {},
-    objectiveVersion: OBJECTIVE_BANK_VERSION,
+    matching: {},
+    reading: {},
     wrong: [],
     bookmarks: [],
     drafts: {},
@@ -136,13 +118,17 @@ export function encodeProgressCode(store: StudyStore): string {
   bytes.forEach((b) => {
     bin += String.fromCharCode(b);
   });
-  return `GEW2:${btoa(bin)}`;
+  return `CET6:${btoa(bin)}`;
 }
 
 export function decodeProgressCode(code: string): StudyStore | null {
   try {
     const trimmed = code.trim();
-    const rawB64 = trimmed.startsWith("GEW2:") ? trimmed.slice(5) : trimmed;
+    const rawB64 = trimmed.startsWith("CET6:")
+      ? trimmed.slice(5)
+      : trimmed.startsWith("GEW2:")
+      ? trimmed.slice(5)
+      : trimmed;
     const bin = atob(rawB64);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) {
@@ -307,165 +293,168 @@ export function formatDuration(seconds: number): string {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
-export function buildQuestionBankMarkdown(data: QuestionBankData): string {
+export type Cet6ExportCategory =
+  | "listenings"
+  | "clozes"
+  | "matchings"
+  | "readings"
+  | "writings"
+  | "translations";
+
+export function buildCategoryTxt(
+  data: Cet6BankData,
+  category: Cet6ExportCategory
+): string {
   const numberBlanks = (text: string): string => {
-    let idx = 0;
+    let idx = 25;
     return text.replace(/___/g, () => {
       idx += 1;
-      return `___(${idx})___`;
+      return `(${idx})___`;
     });
   };
-
-  const totalRq = data.readings.reduce((acc, r) => acc + r.questions.length, 0);
-  const totalCb = data.clozes.reduce((acc, c) => acc + c.answers.length, 0);
-  const totalZb = data.zongce.reduce((acc, z) => acc + z.answers.length, 0);
-  const totalWs = (data.writings || []).reduce(
-    (acc, w) => acc + w.samples.length,
-    0
-  );
-  const tfList = data.tf || [];
-  const termList = data.terms || [];
-  const matchingList = data.matching || [];
-
   const lines: string[] = [];
-  lines.push("# 通用工程英语写作 · 完整题库\n");
-  lines.push("## 题库概览\n");
-  lines.push(`- **正误判断**：**${tfList.length} 题**（复习手册核心考点）`);
-  lines.push(`- **名词解释**：**${termList.length} 题**（公文要素英文定义配对）`);
-  lines.push(`- **句意搭配**：**${matchingList.length} 题**（英文公文片段归属判断）`);
-  lines.push(
-    `- **阅读理解**：${data.readings.length} 篇 × 5 题 = **${totalRq} 题**（含中文译文与原文证据定位）`
-  );
-  lines.push(
-    `- **公文选词填空**：${data.clozes.length} 单元 = **${totalCb} 空**（带音标与中文释义）`
-  );
-  lines.push(
-    `- **综训选词填空**：${data.zongce.length} 篇 = **${totalZb} 空**（带音标、词义与参考译文）`
-  );
-  lines.push(
-    `- **作文训练与参考范文**：${(data.writings || []).length} 题 · **${totalWs} 篇范文**\n`
-  );
 
-  lines.push(`## 一、阅读理解（${data.readings.length} 篇 · ${totalRq} 题）\n`);
-  for (const r of data.readings) {
-    lines.push(`### ${String(r.no).padStart(2, "0")} · ${r.title}（${r.questions.length} 题 · ${countWords(r.text)} 词）\n`);
-    lines.push(r.text.trim() + "\n");
-    if (r.zhPassage) {
-      lines.push("<details>");
-      lines.push("<summary>全文中文译文</summary>\n");
-      lines.push(r.zhPassage.trim() + "\n");
-      lines.push("</details>\n");
-    }
-    for (const q of r.questions) {
-      lines.push(`**${q.n}. ${q.stem}**\n`);
-      for (const opt of q.options) {
-        lines.push(`- **${opt.k}.** ${opt.text}`);
+  if (category === "listenings") {
+    lines.push(`大学英语六级听力真题（共 ${data.listenings.length} 套）`, "=".repeat(60), "");
+    for (const l of data.listenings) {
+      lines.push(`【${l.title}】(${l.paperKey}) · 音频文件：${l.audioUrl}`, "-".repeat(60));
+      for (const q of l.questions) {
+        lines.push(`${q.qNo}. ${q.stem || "(听力音频题干)"}`);
+        for (const o of q.options) lines.push(`${o.k}. ${o.text}`);
+        lines.push(`答案：${q.answer}`, "");
+      }
+      lines.push("【听力原文】");
+      for (const g of l.groups) {
+        lines.push(`[${g.label}]`);
+        for (const ln of g.lines) {
+          lines.push(ln.speaker ? `${ln.speaker}: ${ln.en}` : ln.en);
+        }
+        lines.push("");
       }
       lines.push("");
     }
-    const ansSummary = r.questions
-      .map(
-        (q) =>
-          `- **Q${q.n}: ${q.answer}**${q.explanation ? ` — ${q.explanation}` : ""}${q.evidenceQuote ? `（原文：\`${q.evidenceQuote}\`）` : ""}`
-      )
-      .join("\n");
-    lines.push("<details>");
-    lines.push("<summary>参考答案与原文依据</summary>\n");
-    lines.push(ansSummary + "\n");
-    lines.push("</details>\n");
-  }
-
-  lines.push(`## 二、公文选词填空（${data.clozes.length} 单元 · ${totalCb} 空）\n`);
-  for (const c of data.clozes) {
-    const cn = c.cn ? ` · ${c.cn}` : "";
-    lines.push(`### ${c.title}${cn}（${c.answers.length} 空）\n`);
-    if (
-      new Set(c.answers.map((a) => a.toLowerCase())).size < c.answers.length
-    ) {
-      lines.push("> 提示：本单元有一个单词需要重复使用。\n");
+  } else if (category === "clozes") {
+    lines.push(`大学英语六级选词填空（共 ${data.clozes.length} 篇）`, "=".repeat(60), "");
+    for (const c of data.clozes) {
+      lines.push(`【${c.title}】`, "-".repeat(60));
+      lines.push(
+        `备选词：${c.bank.map((b) => `${b.key ? `${b.key}. ` : ""}${b.word}`).join(" / ")}`,
+        ""
+      );
+      lines.push(numberBlanks(c.text), "");
+      lines.push(
+        `答案：${c.answers.map((ans, i) => `(${26 + i}) ${c.answerKeys?.[i] ? `${c.answerKeys[i]}. ` : ""}${ans}`).join("  ")}`,
+        "",
+        ""
+      );
     }
-    lines.push("#### 词库（Word Bank）\n");
-    lines.push("| 单词 | 音标 | 释义 |");
-    lines.push("| --- | --- | --- |");
-    for (const b of c.bank) {
-      lines.push(`| \`${b.word}\` | ${b.phonetic ? `/${b.phonetic}/` : b.pos || ""} | ${b.meaning || ""} |`);
-    }
-    lines.push("");
-    lines.push("#### 正文\n");
-    lines.push(numberBlanks(c.text).trim() + "\n");
-    lines.push("<details>");
-    lines.push("<summary>参考答案</summary>\n");
-    lines.push(
-      c.answers.map((ans, i) => `(${i + 1}) **${ans}**`).join(" ｜ ") + "\n"
-    );
-    lines.push("</details>\n");
-  }
-
-  lines.push(`## 三、综训选词填空（${data.zongce.length} 篇 · ${totalZb} 空）\n`);
-  const sortedZc = [...data.zongce].sort(
-    (a, b) => (a.seq || 0) - (b.seq || 0)
-  );
-  for (const z of sortedZc) {
-    lines.push(
-      `### ${z.label || z.title} · ${z.cn || z.title}（${z.bank.length} 选 ${z.answers.length}）\n`
-    );
-    lines.push(
-      `**词库**：${z.bank.map((b) => `\`${b.word}\`${b.meaning ? `（${b.meaning}）` : ""}`).join("、")}\n`
-    );
-    lines.push("#### 正文\n");
-    const paras = numberBlanks(z.text)
-      .trim()
-      .split("\n")
-      .map((p) => p.trim())
-      .filter(Boolean);
-    lines.push(paras.join("\n\n") + "\n");
-    lines.push("<details>");
-    lines.push("<summary>参考答案</summary>\n");
-    lines.push(
-      z.answers.map((ans, i) => `(${i + 1}) **${ans}**`).join(" ｜ ") + "\n"
-    );
-    lines.push("</details>\n");
-  }
-
-  lines.push(`## 四、作文训练与参考范文（${(data.writings || []).length} 题 · ${totalWs} 篇范文）\n`);
-  for (const w of data.writings || []) {
-    const rangeNote = w.minWords ? `（${w.minWords}–${w.maxWords} 词）` : "";
-    lines.push(
-      `### ${w.label} · ${w.cnTitle}（${w.enTitle}）${rangeNote}\n`
-    );
-    lines.push("#### 题目要求\n");
-    lines.push(w.prompt.trim() + "\n");
-    if (w.zhPrompt) {
-      lines.push(`**中文题干**：${w.zhPrompt.trim()}\n`);
-    }
-    for (const s of w.samples) {
-      lines.push("<details>");
-      lines.push(`<summary>${s.label}</summary>\n`);
-      lines.push("```text");
-      lines.push(s.content.trim());
-      lines.push("```\n");
-      if (s.zhContent) {
-        lines.push("**参考译文**：\n");
-        lines.push(s.zhContent.trim() + "\n");
+  } else if (category === "matchings") {
+    lines.push(`大学英语六级长篇阅读信息匹配（共 ${data.matchings.length} 篇）`, "=".repeat(60), "");
+    for (const m of data.matchings) {
+      lines.push(`【${m.paperTitle}】${m.title}`, "-".repeat(60));
+      for (const p of m.paragraphs) {
+        lines.push(`${p.label}. ${p.text}`, "");
       }
-      lines.push("</details>\n");
+      for (const s of m.statements) {
+        lines.push(`${s.qNo}. ${s.stem}`);
+        lines.push(`答案：${s.answer}`, "");
+      }
+      lines.push("");
+    }
+  } else if (category === "readings") {
+    lines.push(`大学英语六级仔细阅读（共 ${data.readings.length} 篇）`, "=".repeat(60), "");
+    for (const r of data.readings) {
+      lines.push(`【${r.title}】`, "-".repeat(60));
+      lines.push(r.text, "");
+      for (const q of r.questions) {
+        lines.push(`${q.n}. ${q.stem}`);
+        for (const o of q.options) lines.push(`${o.k}. ${o.text}`);
+        lines.push(`答案：${q.answer}`, "");
+      }
+      lines.push("");
+    }
+  } else if (category === "writings") {
+    lines.push(`大学英语六级作文真题与范文（共 ${data.writings.length} 题）`, "=".repeat(60), "");
+    for (const w of data.writings) {
+      lines.push(`【${w.label}】`, "-".repeat(60), "题目：", w.prompt, "");
+      lines.push("参考答案：", w.samples[0]?.content || "", "", "");
+    }
+  } else {
+    lines.push(`大学英语六级段落翻译（共 ${data.translations.length} 题）`, "=".repeat(60), "");
+    for (const t of data.translations) {
+      lines.push(`【${t.title}】`, "-".repeat(60), "题目：", t.prompt, "");
+      lines.push("参考答案：", t.referenceTranslation, "", "");
     }
   }
 
-  const pushObjectiveSection = (heading: string, list: typeof tfList) => {
-    lines.push(`${heading}\n`);
-    for (const item of list) {
-      lines.push(`- **${item.id}** [${item.topic}] ${item.prompt}`);
-      lines.push(`  - 译文：${item.zh}`);
-      lines.push(`  - 选项：${item.options.map((o, i) => `${i === item.answer ? `**${o}**✓` : o}`).join(" / ")}`);
-      lines.push(`  - 解析：${item.explanation}`);
-    }
-    lines.push("");
+  return lines.join("\n").trimEnd() + "\n";
+}
+
+export function buildQuestionBankMarkdown(data: Cet6BankData): string {
+  const numberBlanks = (text: string): string => {
+    let idx = 25;
+    return text.replace(/___/g, () => {
+      idx += 1;
+      return `__(${idx})__`;
+    });
   };
 
-  pushObjectiveSection(`## 五、正误判断（${tfList.length} 题）`, tfList);
-  pushObjectiveSection(`## 六、名词解释（${termList.length} 题）`, termList);
-  pushObjectiveSection(`## 七、句意搭配（${matchingList.length} 题）`, matchingList);
+  const lines: string[] = [];
+  lines.push("# 大学英语六级 CET-6 近三年真题全库（2023.06–2026.06）\n");
+  lines.push(`- 完整套卷：${data.papers.length} 套（涵括 2023.12–2026.06 最近 18 套及 2023.06 3 套）`);
+  lines.push(`- 听力真题：${data.listenings.length} 套（共 ${data.listenings.reduce((a, l) => a + l.questions.length, 0)} 题，附双语录音原文）`);
+  lines.push(`- 选词填空：${data.clozes.length} 篇（共 ${data.clozes.reduce((a, c) => a + c.answers.length, 0)} 空）`);
+  lines.push(`- 长篇阅读：${data.matchings.length} 篇（共 ${data.matchings.reduce((a, m) => a + m.statements.length, 0)} 题）`);
+  lines.push(`- 仔细阅读：${data.readings.length} 篇（共 ${data.readings.reduce((a, r) => a + r.questions.length, 0)} 题）`);
+  lines.push(`- 作文真题：${data.writings.length} 题`);
+  lines.push(`- 段落翻译：${data.translations.length} 题\n`);
+
+  lines.push("## 一、听力真题\n");
+  for (const l of data.listenings) {
+    lines.push(`### ${l.title}（${l.paperKey}）\n`);
+    for (const q of l.questions) {
+      lines.push(`**${q.qNo}. ${q.stem || "(听录音作答)"}**`);
+      for (const o of q.options) lines.push(`- ${o.k}. ${o.text}`);
+      lines.push(`- 答案：**${q.answer}**\n`);
+    }
+  }
+
+  lines.push("## 二、选词填空\n");
+  for (const c of data.clozes) {
+    lines.push(`### ${c.title}\n`);
+    lines.push(`词库：${c.bank.map((b) => `${b.key ? `${b.key}. ` : ""}${b.word}`).join(" ｜ ")}\n`);
+    lines.push(numberBlanks(c.text) + "\n");
+    lines.push(`答案：${c.answers.map((a, i) => `(${26 + i}) **${c.answerKeys?.[i] || ""}. ${a}**`).join(" ｜ ")}\n`);
+  }
+
+  lines.push("## 三、长篇阅读信息匹配\n");
+  for (const m of data.matchings) {
+    lines.push(`### ${m.paperTitle} · ${m.title}\n`);
+    for (const p of m.paragraphs) lines.push(`**${p.label}.** ${p.text}\n`);
+    for (const s of m.statements) lines.push(`- **${s.qNo}.** ${s.stem} → **${s.answer}**`);
+    lines.push("");
+  }
+
+  lines.push("## 四、仔细阅读\n");
+  for (const r of data.readings) {
+    lines.push(`### ${r.title}\n`);
+    lines.push(r.text + "\n");
+    for (const q of r.questions) {
+      lines.push(`**${q.n}. ${q.stem}**`);
+      for (const o of q.options) lines.push(`- ${o.k}. ${o.text}`);
+      lines.push(`- 答案：**${q.answer}**\n`);
+    }
+  }
+
+  lines.push("## 五、作文与翻译\n");
+  for (const w of data.writings) {
+    lines.push(`### [写作] ${w.label}\n`);
+    lines.push(w.prompt + "\n\n```\n" + (w.samples[0]?.content || "") + "\n```\n");
+  }
+  for (const t of data.translations) {
+    lines.push(`### [翻译] ${t.title}\n`);
+    lines.push(t.prompt + "\n\n**参考译文**：" + t.referenceTranslation + "\n");
+  }
 
   return lines.join("\n");
 }

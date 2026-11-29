@@ -1,3 +1,60 @@
+export interface ListeningOption {
+  k: string;
+  text: string;
+}
+
+export interface ListeningQuestion {
+  qNo: number;
+  section: "A" | "B" | "C";
+  groupKey: string;
+  stem?: string;
+  zhStem?: string;
+  options: ListeningOption[];
+  answer: string;
+  explanation?: string;
+}
+
+export interface ListeningCue {
+  number: number;
+  from: number;
+  to: number;
+  start: number;
+  estimated?: boolean;
+}
+
+export interface ListeningTranscriptLine {
+  speaker?: string;
+  en: string;
+  cn?: string;
+}
+
+export interface ListeningGroup {
+  key: string;
+  number: number;
+  section: "A" | "B" | "C";
+  label: string;
+  from: number;
+  to: number;
+  startSec?: number;
+  lines: ListeningTranscriptLine[];
+}
+
+export interface ListeningExam {
+  id: string;
+  no: number;
+  paperKey: string;
+  year: number;
+  month: number;
+  setNo: number;
+  title: string;
+  isLatest18: boolean;
+  audioUrl: string;
+  durationSec?: number;
+  cues: ListeningCue[];
+  groups: ListeningGroup[];
+  questions: ListeningQuestion[];
+}
+
 export interface ReadingOption {
   k: string;
   text: string;
@@ -12,14 +69,21 @@ export interface ReadingQuestion {
   options: ReadingOption[];
   answer: string;
   explanation?: string;
-  evidenceQuote?: string;
+  evidenceQuote?: string | null;
 }
 
 export interface ReadingPassage {
   no: number;
-  id?: string;
+  id: string;
+  paperKey: string;
+  paperTitle: string;
+  year: number;
+  month: number;
+  setNo: number;
+  passageOrder: 1 | 2;
+  isLatest18: boolean;
   title: string;
-  priority?: number;
+  subtitle?: string;
   source?: string[];
   text: string;
   zhPassage?: string;
@@ -27,27 +91,66 @@ export interface ReadingPassage {
 }
 
 export interface ClozeBankItem {
+  key?: string;
   word: string;
   pos?: string;
   phonetic?: string;
   meaning?: string;
 }
 
+export interface ClozeBlankAnalysis {
+  qNo: number;
+  answer: string;
+  pos?: string;
+  explanation: string;
+}
+
 export interface ClozePassage {
   no: number;
-  id?: string;
+  id: string;
+  paperKey: string;
+  year: number;
+  month: number;
+  setNo: number;
+  isLatest18: boolean;
   title: string;
   cn?: string;
   label?: string;
-  seq?: number;
   group?: string;
-  priority?: number;
-  source?: string[];
   text: string;
   zhPassage?: string;
   answers: string[];
+  answerKeys?: string[];
   bank: ClozeBankItem[];
   meaning?: Record<string, string | undefined>;
+  analyses?: ClozeBlankAnalysis[];
+}
+
+export interface MatchingParagraph {
+  label: string;
+  text: string;
+}
+
+export interface MatchingStatement {
+  qNo: number;
+  stem: string;
+  answer: string;
+  anchor?: string;
+  explanation?: string;
+}
+
+export interface MatchingPassage {
+  id: string;
+  no: number;
+  paperKey: string;
+  year: number;
+  month: number;
+  setNo: number;
+  isLatest18: boolean;
+  paperTitle: string;
+  title: string;
+  paragraphs: MatchingParagraph[];
+  statements: MatchingStatement[];
 }
 
 export type WritingSampleLayout = "block" | "indented" | "structured" | "essay";
@@ -58,17 +161,21 @@ export interface WritingSample {
   layout: WritingSampleLayout;
   content: string;
   zhContent?: string;
+  notes?: string;
 }
 
 export interface WritingTask {
   id: string;
   no: number;
-  group: "unit" | "zongxun";
+  paperKey: string;
+  year: number;
+  month: number;
+  setNo: number;
+  isLatest18: boolean;
+  group: string;
   label: string;
   enTitle: string;
   cnTitle: string;
-  priority?: number;
-  source?: string[];
   minWords?: number;
   maxWords?: number;
   prompt: string;
@@ -77,30 +184,63 @@ export interface WritingTask {
   samples: WritingSample[];
 }
 
-export type ObjectiveMode = "tf" | "terms" | "matching";
-
-export interface ObjectiveQuestion {
+export interface TranslationTask {
   id: string;
-  mode: ObjectiveMode;
-  unitNumber: number;
-  topic: string;
+  no: number;
+  paperKey: string;
+  year: number;
+  month: number;
+  setNo: number;
+  isLatest18: boolean;
+  title: string;
   prompt: string;
-  zh: string;
-  options: string[];
-  optionZh: string[];
-  answer: number;
-  explanation: string;
-  source?: string[];
+  directions: string;
+  referenceTranslation: string;
+  notes?: string;
 }
 
-export interface QuestionBankData {
-  readings: ReadingPassage[];
+export interface Cet6PaperMeta {
+  paperKey: string;
+  no: number;
+  year: number;
+  month: number;
+  setNo: number;
+  title: string;
+  shortTitle: string;
+  isLatest18: boolean;
+  hasAudio: boolean;
+  audioUrl?: string | null;
+  listeningId?: string | null;
+  clozeNo: number;
+  matchingId: string;
+  readingNos: [number, number];
+  writingId: string;
+  translationId: string;
+}
+
+export interface Cet6BankData {
+  papers: Cet6PaperMeta[];
+  listenings: ListeningExam[];
   clozes: ClozePassage[];
-  zongce: ClozePassage[];
+  matchings: MatchingPassage[];
+  readings: ReadingPassage[];
   writings: WritingTask[];
-  tf: ObjectiveQuestion[];
-  terms: ObjectiveQuestion[];
-  matching: ObjectiveQuestion[];
+  translations: TranslationTask[];
+}
+
+export interface Cet6VocabRaw {
+  id: string;
+  no: number;
+  term: string;
+  phonetic?: string;
+  pos?: string;
+  meaning: string;
+  level: 1 | 2 | 3;
+  source: string;
+  examRefs: string[];
+  examCount: number;
+  example?: string;
+  navigateTo?: string;
 }
 
 export interface VocabCard {
@@ -109,8 +249,11 @@ export interface VocabCard {
   pos?: string;
   phonetic?: string;
   meaning: string;
+  level: 1 | 2 | 3;
   source: string;
-  category: "cloze" | "writing" | "term";
+  examCount: number;
+  examRefs: string[];
+  category: "highfreq" | "level3" | "level2" | "level1";
   example?: string;
   navigateTo: string;
 }
@@ -122,21 +265,15 @@ export interface ScoreRecord {
   updatedAt?: number;
 }
 
-export interface ObjectiveRecord {
-  correct: boolean;
-  chosen: number;
-  updatedAt: number;
-}
-
 export interface WrongItem {
   id: string;
-  type: "r" | "c" | "tf" | "terms" | "matching";
+  type: "l" | "c" | "m" | "r";
+  paperKey?: string;
+  qNo?: number;
   p?: number;
   q?: number;
   u?: number;
   i?: number;
-  qid?: string;
-  chosenIdx?: number;
   chosen: string;
   ts: number;
 }
@@ -148,19 +285,22 @@ export interface WritingDraft {
 
 export interface MockExamRecord {
   id: string;
-  mode: "full" | "sprint";
+  mode: "paper" | "random";
+  paperKey?: string;
+  title: string;
   score: number;
   total: number;
+  scaledScore: number;
   durationSec: number;
   completedAt: number;
   details: string;
 }
 
 export interface StudyStore {
-  reading: Record<number, ScoreRecord>;
+  listening: Record<string, ScoreRecord>;
   cloze: Record<number, ScoreRecord>;
-  objective?: Record<string, ObjectiveRecord>;
-  objectiveVersion?: number;
+  matching: Record<string, ScoreRecord>;
+  reading: Record<number, ScoreRecord>;
   wrong: WrongItem[];
   bookmarks?: string[];
   drafts?: Record<string, WritingDraft>;
@@ -176,14 +316,19 @@ export interface TextHighlightRange {
 }
 
 export type RouteState =
-  | { view: "reading-list" }
-  | { view: "reading"; no: number }
+  | { view: "paper-list" }
+  | { view: "listening-list" }
+  | { view: "listening"; id: string }
   | { view: "cloze-list" }
   | { view: "cloze"; no: number }
-  | { view: "writing-list" }
+  | { view: "matching-list" }
+  | { view: "matching"; id: string }
+  | { view: "reading-list" }
+  | { view: "reading"; no: number }
+  | { view: "writing-list"; tab?: "writing" | "translation" }
   | { view: "writing"; id: string }
-  | { view: "objective"; mode: ObjectiveMode }
+  | { view: "translation"; id: string }
   | { view: "vocab" }
-  | { view: "mock" }
+  | { view: "mock"; paperKey?: string }
   | { view: "wrong" }
   | { view: "bank" };
