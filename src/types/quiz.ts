@@ -314,6 +314,18 @@ export interface MockExamRecord {
   details: string;
 }
 
+export interface LastVisitedItem {
+  hash: string;
+  label: string;
+  sublabel?: string;
+  updatedAt: number;
+}
+
+export interface DailyStudyEntry {
+  questions: number;
+  minutes: number;
+}
+
 export interface StudyStore {
   listening: Record<string, ScoreRecord>;
   cloze: Record<number, ScoreRecord>;
@@ -327,9 +339,22 @@ export interface StudyStore {
   goalScore?: number;
   examDate?: string;
   mockHistory?: MockExamRecord[];
+  lastVisited?: LastVisitedItem;
+  dailyLog?: Record<string, DailyStudyEntry>;
+  dailyGoal?: number;
 }
 
 export type ThemeMode = "paper" | "sepia" | "night";
+
+export type FontPreset = "editorial" | "modern" | "exam" | "kai";
+export type LeadingPreset = "compact" | "balanced" | "airy";
+export type TextAlignPreset = "left" | "justify";
+
+export interface TypographyPrefs {
+  fontPreset: FontPreset;
+  leading: LeadingPreset;
+  textAlign: TextAlignPreset;
+}
 
 export interface TextHighlightRange {
   start: number;

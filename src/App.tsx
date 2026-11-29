@@ -19,6 +19,7 @@ import {
 } from "./data";
 import type {
   ClozePassage,
+  LastVisitedItem,
   ListeningExam,
   MatchingPassage,
   MockExamRecord,
@@ -28,18 +29,26 @@ import type {
   StudyStore,
   TextHighlightRange,
   ThemeMode,
+  TypographyPrefs,
 } from "./types/quiz";
 import {
   loadFontSize,
   loadHighlights,
   loadStore,
   loadTheme,
+  loadTypography,
+  recordStudyActivity,
   saveFontSize,
   saveHighlights,
   saveStore,
   saveTheme,
+  saveTypography,
 } from "./lib/storage";
-import { TopBar } from "./components/TopBar";
+import { MobileBottomNav, TopBar } from "./components/TopBar";
+import { BrandEmblem } from "./components/Icons";
+import { CommandPalette } from "./components/CommandPalette";
+import { StudyTimerWidget } from "./components/StudyTimerWidget";
+import { TypographyPopover } from "./components/TypographyPopover";
 import { PaperListView } from "./components/PaperListView";
 import { PaperPracticeView } from "./components/PaperPracticeView";
 import { ListeningListView } from "./components/ListeningListView";
@@ -138,10 +147,16 @@ export function App() {
   const [store, setStore] = useState<StudyStore>(() => loadStore());
   const [theme, setTheme] = useState<ThemeMode>(() => loadTheme());
   const [fontSize, setFontSize] = useState<number>(() => loadFontSize());
+  const [typography, setTypography] = useState<TypographyPrefs>(() => loadTypography());
   const [highlights, setHighlights] = useState<
     Record<number, TextHighlightRange[]>
   >(() => loadHighlights());
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [timerOpen, setTimerOpen] = useState(false);
+  const [typoOpen, setTypoOpen] = useState(false);
+  const [timerBadge, setTimerBadge] = useState<string | null>(null);
+  const [focusMode, setFocusMode] = useState(false);
 
   useEffect(() => {
     saveTheme(theme);
@@ -150,6 +165,10 @@ export function App() {
   useEffect(() => {
     saveFontSize(fontSize);
   }, [fontSize]);
+
+  useEffect(() => {
+    saveTypography(typography);
+  }, [typography]);
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -163,6 +182,121 @@ export function App() {
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
   }, []);
+
+  const handleToggleFocus = useCallback(() => {
+    setFocusMode((prev) => {
+      const next = !prev;
+      showToast(next ? "已开启专注模式（Alt+Z 退出）" : "已退出专注模式");
+      return next;
+    });
+  }, [showToast]);
+
+  useEffect(() => {
+    const onGlobalKey = (ev: KeyboardEvent) => {
+      if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "k") {
+        ev.preventDefault();
+        setPaletteOpen((v) => !v);
+        return;
+      }
+      if (ev.altKey && ev.key.toLowerCase() === "z") {
+        ev.preventDefault();
+        handleToggleFocus();
+      }
+    };
+    window.addEventListener("keydown", onGlobalKey);
+    return () => window.removeEventListener("keydown", onGlobalKey);
+  }, [handleToggleFocus]);
+
+  useEffect(() => {
+    let nextVisited: LastVisitedItem | null = null;
+    if (route.view === "paper") {
+      const p = paperByKey(route.paperKey);
+      if (p) {
+        nextVisited = {
+          hash: `#/paper/${p.paperKey}${route.part ? `/${route.part}` : ""}`,
+          label: p.shortTitle,
+          sublabel: "按套顺序刷题",
+          updatedAt: Date.now(),
+        };
+      }
+    } else if (route.view === "listening") {
+      const l = listeningById(route.id);
+      if (l) {
+        nextVisited = {
+          hash: `#/listening/${l.id}`,
+          label: l.title,
+          sublabel: "听力原声精练",
+          updatedAt: Date.now(),
+        };
+      }
+    } else if (route.view === "cloze") {
+      const c = clozeByNo(route.no);
+      if (c) {
+        nextVisited = {
+          hash: `#/cloze/${c.no}`,
+          label: c.title,
+          sublabel: "选词填空",
+          updatedAt: Date.now(),
+        };
+      }
+    } else if (route.view === "matching") {
+      const m = matchingById(route.id);
+      if (m) {
+        nextVisited = {
+          hash: `#/matching/${m.id}`,
+          label: `${m.paperTitle} · 长篇阅读`,
+          sublabel: m.title,
+          updatedAt: Date.now(),
+        };
+      }
+    } else if (route.view === "reading") {
+      const r = readingByNo(route.no);
+      if (r) {
+        nextVisited = {
+          hash: `#/read/${r.no}`,
+          label: `${r.paperTitle} · 仔细阅读`,
+          sublabel: r.title,
+          updatedAt: Date.now(),
+        };
+      }
+    } else if (route.view === "writing") {
+      const w = writingById(route.id);
+      if (w) {
+        nextVisited = {
+          hash: `#/writing/${w.id}`,
+          label: w.label,
+          sublabel: "作文训练",
+          updatedAt: Date.now(),
+        };
+      }
+    } else if (route.view === "translation") {
+      const t = translationById(route.id);
+      if (t) {
+        nextVisited = {
+          hash: `#/translation/${t.id}`,
+          label: t.title,
+          sublabel: "段落翻译",
+          updatedAt: Date.now(),
+        };
+      }
+    } else if (route.view === "mock") {
+      const mockMeta = route.paperKey ? paperByKey(route.paperKey) : undefined;
+      nextVisited = {
+        hash: route.paperKey ? `#/mock/${route.paperKey}` : "#/mock",
+        label: mockMeta ? `${mockMeta.shortTitle} 整卷模考` : "全真计时模考",
+        sublabel: "125 分钟仿真考场",
+        updatedAt: Date.now(),
+      };
+    }
+
+    if (!nextVisited) return;
+    setStore((prev) => {
+      if (prev.lastVisited?.hash === nextVisited!.hash) return prev;
+      const next: StudyStore = { ...prev, lastVisited: nextVisited! };
+      saveStore(next);
+      return next;
+    });
+  }, [route]);
 
   useEffect(() => {
     if (!toastMsg) return;
@@ -263,6 +397,23 @@ export function App() {
     []
   );
 
+  const handleUpdateDailyGoal = useCallback((dailyGoal: number) => {
+    const clean = Math.max(5, Math.min(200, Math.round(dailyGoal)));
+    setStore((prev) => {
+      const next: StudyStore = { ...prev, dailyGoal: clean };
+      saveStore(next);
+      return next;
+    });
+  }, []);
+
+  const handleCompleteTimerSession = useCallback((minutes: number) => {
+    setStore((prev) => {
+      const next = recordStudyActivity(prev, 0, minutes);
+      saveStore(next);
+      return next;
+    });
+  }, []);
+
   const handleSubmitListening = useCallback(
     (examId: string, answers: string[], score: number) => {
       const exam = listeningById(examId);
@@ -289,7 +440,7 @@ export function App() {
           last: 0,
           total: exam.questions.length,
         };
-        const next: StudyStore = {
+        const baseNext: StudyStore = {
           ...prev,
           listening: {
             ...prev.listening,
@@ -302,6 +453,7 @@ export function App() {
           },
           wrong: wrongList,
         };
+        const next = recordStudyActivity(baseNext, exam.questions.length, 0);
         saveStore(next);
         return next;
       });
@@ -335,7 +487,7 @@ export function App() {
           last: 0,
           total: passage.answers.length,
         };
-        const next: StudyStore = {
+        const baseNext: StudyStore = {
           ...prev,
           cloze: {
             ...prev.cloze,
@@ -348,6 +500,7 @@ export function App() {
           },
           wrong: wrongList,
         };
+        const next = recordStudyActivity(baseNext, passage.answers.length, 0);
         saveStore(next);
         return next;
       });
@@ -381,7 +534,7 @@ export function App() {
           last: 0,
           total: m.statements.length,
         };
-        const next: StudyStore = {
+        const baseNext: StudyStore = {
           ...prev,
           matching: {
             ...prev.matching,
@@ -394,6 +547,7 @@ export function App() {
           },
           wrong: wrongList,
         };
+        const next = recordStudyActivity(baseNext, m.statements.length, 0);
         saveStore(next);
         return next;
       });
@@ -427,7 +581,7 @@ export function App() {
           last: 0,
           total: passage.questions.length,
         };
-        const next: StudyStore = {
+        const baseNext: StudyStore = {
           ...prev,
           reading: {
             ...prev.reading,
@@ -440,6 +594,7 @@ export function App() {
           },
           wrong: wrongList,
         };
+        const next = recordStudyActivity(baseNext, passage.questions.length, 0);
         saveStore(next);
         return next;
       });
@@ -606,7 +761,7 @@ export function App() {
         }
 
         const mockHistory = [params.record, ...(prev.mockHistory || [])].slice(0, 15);
-        const next: StudyStore = {
+        const baseNext: StudyStore = {
           ...prev,
           listening: listeningMap,
           cloze: clozeMap,
@@ -616,6 +771,13 @@ export function App() {
           drafts,
           mockHistory,
         };
+        const qCount =
+          (params.listeningExam?.questions.length || 0) +
+          params.clozePassage.answers.length +
+          params.matchingPassage.statements.length +
+          params.readingPassages.reduce((a, r) => a + r.questions.length, 0);
+        const mins = Math.max(1, Math.round((params.record.durationSec || 0) / 60));
+        const next = recordStudyActivity(baseNext, qCount, mins);
         saveStore(next);
         return next;
       });
@@ -864,6 +1026,7 @@ export function App() {
           onNavigate={navigate}
           onRemoveWrong={handleRemoveWrong}
           onClearWrong={handleClearWrong}
+          onToast={showToast}
         />
       );
     }
@@ -886,6 +1049,9 @@ export function App() {
         vocabCount={CET6_VOCAB.length}
         store={store}
         onUpdateGoal={handleUpdateGoal}
+        onUpdateDailyGoal={handleUpdateDailyGoal}
+        onToggleBookmark={handleToggleBookmark}
+        onOpenPalette={() => setPaletteOpen(true)}
         onNavigate={navigate}
       />
     );
@@ -904,23 +1070,142 @@ export function App() {
 
   return (
     <StylusProvider>
-    <div className="app-shell">
+    <div className={`app-shell${focusMode ? " focus-mode" : ""}`}>
       <TopBar
         route={route}
         store={store}
-        totalListening={LISTENINGS.length}
-        totalReading={READINGS.length}
         theme={theme}
+        typoOpen={typoOpen}
+        focusMode={focusMode}
+        timerBadge={timerBadge}
         onThemeChange={setTheme}
+        onToggleTypo={() => {
+          setTimerOpen(false);
+          setTypoOpen((v) => !v);
+        }}
+        onToggleFocus={handleToggleFocus}
+        onOpenPalette={() => {
+          setTypoOpen(false);
+          setTimerOpen(false);
+          setPaletteOpen(true);
+        }}
+        onToggleTimer={() => {
+          setTypoOpen(false);
+          setTimerOpen((v) => !v);
+        }}
         onNavigate={navigate}
       />
       <main className="app-main">{renderView()}</main>
       <footer className="app-footer">
-        <span className="footer-note">
-          大学英语六级 CET-6 全库（2023.12–2026.06 · 18 套真题 + 6 套独立模拟卷） · 18 套原声听力 · 2,487 词汇 · 适配多品牌手写笔
-        </span>
-        <span>作答记录与手写笔迹自动保存于本地</span>
+        <div className="footer-card">
+          <div className="footer-brand">
+            <div className="footer-brand-row">
+              <span className="footer-emblem">
+                <BrandEmblem />
+              </span>
+              <strong>CET-6 六级刷题台</strong>
+              <span className="footer-status-pill">
+                <span className="footer-dot" aria-hidden="true" />
+                <span>本地离线自动保存</span>
+              </span>
+            </div>
+            <p className="footer-spec">
+              2023.12–2026.06 · 18套真题 + 6套模拟 · 18原声听力 · 2,487核心词汇 · 跨品牌手写笔批注
+            </p>
+          </div>
+
+          <nav className="footer-links" aria-label="底部快捷导航">
+            <button type="button" className="footer-link-pill" onClick={() => navigate("#/")}>
+              套卷中心
+            </button>
+            <button type="button" className="footer-link-pill" onClick={() => navigate("#/listening")}>
+              听力精听
+            </button>
+            <button type="button" className="footer-link-pill" onClick={() => navigate("#/vocab")}>
+              词汇中心
+            </button>
+            <button type="button" className="footer-link-pill" onClick={() => navigate("#/mock")}>
+              整卷模考
+            </button>
+            <button type="button" className="footer-link-pill" onClick={() => navigate("#/wrong")}>
+              错题本
+            </button>
+            <button type="button" className="footer-link-pill" onClick={() => navigate("#/bank")}>
+              题库同步
+            </button>
+          </nav>
+
+          <div className="footer-actions">
+            <button
+              type="button"
+              className="footer-action-chip"
+              onClick={() => setPaletteOpen(true)}
+            >
+              <kbd className="kbd-hint">⌘K</kbd>
+              <span>全局速搜</span>
+            </button>
+            <button
+              type="button"
+              className="footer-action-chip"
+              onClick={handleToggleFocus}
+            >
+              <kbd className="kbd-hint">Alt+Z</kbd>
+              <span>{focusMode ? "退出专注" : "专注"}</span>
+            </button>
+            <button
+              type="button"
+              className="footer-action-chip"
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            >
+              <span>回到顶部 ↑</span>
+            </button>
+          </div>
+        </div>
       </footer>
+      <MobileBottomNav
+        route={route}
+        wrongCount={store.wrong.length}
+        onOpenPalette={() => setPaletteOpen(true)}
+        onNavigate={navigate}
+      />
+      <StudyTimerWidget
+        open={timerOpen}
+        onClose={() => setTimerOpen(false)}
+        onRunningChange={setTimerBadge}
+        onCompleteSession={handleCompleteTimerSession}
+        onToast={showToast}
+      />
+      <TypographyPopover
+        open={typoOpen}
+        onClose={() => setTypoOpen(false)}
+        fontSize={fontSize}
+        onFontChange={handleFontChange}
+        typography={typography}
+        onChangeTypography={setTypography}
+        theme={theme}
+        onThemeChange={setTheme}
+        onToast={showToast}
+      />
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        store={store}
+        theme={theme}
+        focusMode={focusMode}
+        onThemeChange={setTheme}
+        onToggleFocus={handleToggleFocus}
+        onOpenTimer={() => {
+          setTypoOpen(false);
+          setTimerOpen(true);
+        }}
+        onOpenTypo={() => {
+          setTimerOpen(false);
+          setTypoOpen(true);
+        }}
+        onToggleVocabSaved={handleToggleVocabSaved}
+        onNavigate={navigate}
+        onToast={showToast}
+      />
       <StylusToolbar currentRouteKey={routeKey} />
       <WordLookupPopover
         savedIds={store.vocabSaved || []}
@@ -929,7 +1214,7 @@ export function App() {
         onToast={showToast}
       />
       {toastMsg && (
-        <div className="toast" role="status" aria-live="polite">
+        <div className="toast show" role="status" aria-live="polite">
           {toastMsg}
         </div>
       )}

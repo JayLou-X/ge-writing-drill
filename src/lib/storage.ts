@@ -1,16 +1,27 @@
 import type {
   Cet6BankData,
+  Cet6PaperMeta,
   ClozePassage,
+  DailyStudyEntry,
+  LastVisitedItem,
   StudyStore,
   TextHighlightRange,
   ThemeMode,
+  TypographyPrefs,
   WritingDraft,
 } from "../types/quiz";
 
 export const STORE_KEY = "cet6-drill-v1";
 export const THEME_KEY = "eng-writing-theme";
 export const FONT_KEY = "eng-writing-font-size";
+export const TYPOGRAPHY_KEY = "cet6-typography-v1";
 export const HIGHLIGHT_KEY = "cet6-highlights-v1";
+
+export const DEFAULT_TYPOGRAPHY: TypographyPrefs = {
+  fontPreset: "editorial",
+  leading: "balanced",
+  textAlign: "left",
+};
 
 const EMPTY_STORE: StudyStore = {
   listening: {},
@@ -25,6 +36,9 @@ const EMPTY_STORE: StudyStore = {
   goalScore: 500,
   examDate: "",
   mockHistory: [],
+  lastVisited: undefined,
+  dailyLog: {},
+  dailyGoal: 30,
 };
 
 export function parseStudyStore(raw: unknown): StudyStore | null {
@@ -87,6 +101,39 @@ export function parseStudyStore(raw: unknown): StudyStore | null {
       }))
     : [];
 
+  let lastVisited: LastVisitedItem | undefined;
+  if (obj.lastVisited && typeof obj.lastVisited === "object" && !Array.isArray(obj.lastVisited)) {
+    const lv = obj.lastVisited as Record<string, unknown>;
+    if (typeof lv.hash === "string" && typeof lv.label === "string" && lv.hash && lv.label) {
+      lastVisited = {
+        hash: lv.hash,
+        label: lv.label,
+        sublabel: typeof lv.sublabel === "string" ? lv.sublabel : undefined,
+        updatedAt: typeof lv.updatedAt === "number" && Number.isFinite(lv.updatedAt) ? lv.updatedAt : Date.now(),
+      };
+    }
+  }
+
+  const dailyLog: Record<string, DailyStudyEntry> = {};
+  if (obj.dailyLog && typeof obj.dailyLog === "object" && !Array.isArray(obj.dailyLog)) {
+    for (const [dayKey, entry] of Object.entries(obj.dailyLog as Record<string, unknown>)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dayKey)) continue;
+      if (entry && typeof entry === "object" && !Array.isArray(entry)) {
+        const rec = entry as Record<string, unknown>;
+        const questions = typeof rec.questions === "number" && Number.isFinite(rec.questions) ? Math.max(0, Math.round(rec.questions)) : 0;
+        const minutes = typeof rec.minutes === "number" && Number.isFinite(rec.minutes) ? Math.max(0, Math.round(rec.minutes)) : 0;
+        if (questions > 0 || minutes > 0) {
+          dailyLog[dayKey] = { questions, minutes };
+        }
+      }
+    }
+  }
+
+  const dailyGoal =
+    typeof obj.dailyGoal === "number" && Number.isFinite(obj.dailyGoal)
+      ? clamp(Math.round(obj.dailyGoal), 5, 200)
+      : 30;
+
   return {
     listening,
     cloze,
@@ -100,6 +147,9 @@ export function parseStudyStore(raw: unknown): StudyStore | null {
     goalScore,
     examDate,
     mockHistory,
+    lastVisited,
+    dailyLog,
+    dailyGoal,
   };
 }
 
@@ -127,6 +177,9 @@ export function loadStore(): StudyStore {
     goalScore: 500,
     examDate: "",
     mockHistory: [],
+    lastVisited: undefined,
+    dailyLog: {},
+    dailyGoal: 30,
   };
 }
 
@@ -202,6 +255,53 @@ export function saveFontSize(size: number): void {
   document.documentElement.style.setProperty("--reading-size", `${clamped}px`);
   try {
     localStorage.setItem(FONT_KEY, String(clamped));
+  } catch {
+    // ignore
+  }
+}
+
+export function loadTypography(): TypographyPrefs {
+  try {
+    if (typeof localStorage !== "undefined") {
+      const raw = localStorage.getItem(TYPOGRAPHY_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Record<string, unknown>;
+        const fontPreset =
+          parsed.fontPreset === "editorial" ||
+          parsed.fontPreset === "modern" ||
+          parsed.fontPreset === "exam" ||
+          parsed.fontPreset === "kai"
+            ? parsed.fontPreset
+            : DEFAULT_TYPOGRAPHY.fontPreset;
+        const leading =
+          parsed.leading === "compact" ||
+          parsed.leading === "balanced" ||
+          parsed.leading === "airy"
+            ? parsed.leading
+            : DEFAULT_TYPOGRAPHY.leading;
+        const textAlign =
+          parsed.textAlign === "left" || parsed.textAlign === "justify"
+            ? parsed.textAlign
+            : DEFAULT_TYPOGRAPHY.textAlign;
+        return { fontPreset, leading, textAlign };
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return { ...DEFAULT_TYPOGRAPHY };
+}
+
+export function saveTypography(prefs: TypographyPrefs): void {
+  if (typeof document !== "undefined") {
+    document.documentElement.setAttribute("data-font", prefs.fontPreset);
+    document.documentElement.setAttribute("data-leading", prefs.leading);
+    document.documentElement.setAttribute("data-align", prefs.textAlign);
+  }
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem(TYPOGRAPHY_KEY, JSON.stringify(prefs));
+    }
   } catch {
     // ignore
   }
@@ -574,4 +674,194 @@ export function estimateCet6Readiness(
     estimatedScore,
     weakest: candidates[0] || null,
   };
+}
+
+export function getTodayKey(now: Date = new Date()): string {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function recordStudyActivity(
+  store: StudyStore,
+  deltaQuestions: number,
+  deltaMinutes = 0,
+  now: Date = new Date()
+): StudyStore {
+  const qInc = Number.isFinite(deltaQuestions) ? Math.max(0, Math.round(deltaQuestions)) : 0;
+  const mInc = Number.isFinite(deltaMinutes) ? Math.max(0, Math.round(deltaMinutes)) : 0;
+  if (qInc === 0 && mInc === 0) return store;
+
+  const today = getTodayKey(now);
+  const log = { ...(store.dailyLog || {}) };
+  const prevEntry = log[today] || { questions: 0, minutes: 0 };
+  log[today] = {
+    questions: prevEntry.questions + qInc,
+    minutes: prevEntry.minutes + mInc,
+  };
+
+  const keys = Object.keys(log).sort();
+  if (keys.length > 60) {
+    for (const k of keys.slice(0, keys.length - 60)) {
+      delete log[k];
+    }
+  }
+
+  return {
+    ...store,
+    dailyLog: log,
+  };
+}
+
+export function computeStudyStreak(
+  dailyLog?: Record<string, DailyStudyEntry>,
+  now: Date = new Date()
+): {
+  streakDays: number;
+  todayQuestions: number;
+  todayMinutes: number;
+  weekQuestions: number;
+} {
+  const log = dailyLog || {};
+  const todayKey = getTodayKey(now);
+  const todayEntry = log[todayKey] || { questions: 0, minutes: 0 };
+
+  let weekQuestions = 0;
+  for (let i = 0; i < 7; i++) {
+    const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    const key = getTodayKey(dt);
+    weekQuestions += log[key]?.questions || 0;
+  }
+
+  const hasActivity = (key: string) => {
+    const e = log[key];
+    return Boolean(e && (e.questions > 0 || e.minutes > 0));
+  };
+
+  let offset = 0;
+  if (!hasActivity(todayKey)) {
+    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    if (!hasActivity(getTodayKey(yesterday))) {
+      return {
+        streakDays: 0,
+        todayQuestions: todayEntry.questions,
+        todayMinutes: todayEntry.minutes,
+        weekQuestions,
+      };
+    }
+    offset = 1;
+  }
+
+  let streakDays = 0;
+  for (let i = offset; i < 365; i++) {
+    const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    if (hasActivity(getTodayKey(dt))) {
+      streakDays += 1;
+    } else {
+      break;
+    }
+  }
+
+  return {
+    streakDays,
+    todayQuestions: todayEntry.questions,
+    todayMinutes: todayEntry.minutes,
+    weekQuestions,
+  };
+}
+
+export function computePaperProgress(
+  paper: Cet6PaperMeta,
+  store: StudyStore
+): {
+  doneParts: number;
+  totalParts: number;
+  pct: number;
+  isStarted: boolean;
+  isComplete: boolean;
+} {
+  const listenKey =
+    paper.listeningId || `${paper.year}-${String(paper.month).padStart(2, "0")}-1`;
+  let doneParts = 0;
+  if (store.listening[listenKey]) doneParts += 1;
+  if (store.cloze[paper.clozeNo]) doneParts += 1;
+  if (store.matching[paper.matchingId]) doneParts += 1;
+  if (store.reading[paper.readingNos[0]]) doneParts += 1;
+  if (store.reading[paper.readingNos[1]]) doneParts += 1;
+  if (store.drafts?.[paper.writingId]?.text.trim()) doneParts += 1;
+  if (store.drafts?.[paper.translationId]?.text.trim()) doneParts += 1;
+
+  const totalParts = 7;
+  return {
+    doneParts,
+    totalParts,
+    pct: Math.round((doneParts / totalParts) * 100),
+    isStarted: doneParts > 0,
+    isComplete: doneParts === totalParts,
+  };
+}
+
+export function buildWrongBookTxt(store: StudyStore, data: Cet6BankData): string {
+  const sorted = [...store.wrong].sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  const lines: string[] = [
+    `大学英语六级 CET-6 错题本导出（共 ${sorted.length} 题）`,
+    "=".repeat(60),
+    "",
+  ];
+  if (sorted.length === 0) {
+    lines.push("当前暂无错题记录。");
+    return lines.join("\n");
+  }
+
+  const lMap = new Map(data.listenings.map((l) => [l.id, l]));
+  const cMap = new Map(data.clozes.map((c) => [c.no, c]));
+  const mMap = new Map(data.matchings.map((m) => [m.id, m]));
+  const rMap = new Map(data.readings.map((r) => [r.no, r]));
+
+  sorted.forEach((w, idx) => {
+    if (w.type === "l" && w.paperKey && w.qNo !== undefined) {
+      const ex = lMap.get(w.paperKey);
+      const q = ex?.questions.find((item) => item.qNo === w.qNo);
+      if (!ex || !q) return;
+      lines.push(`${idx + 1}. [听力] ${ex.title} · Q${q.qNo}`);
+      lines.push(q.stem || "(听录音作答)");
+      for (const o of q.options) lines.push(`   ${o.k}. ${o.text}`);
+      lines.push(`   你的选择：${w.chosen} ｜ 正确答案：${q.answer}`);
+      if (q.explanation) lines.push(`   解析：${q.explanation}`);
+      lines.push("");
+    } else if (w.type === "c" && w.u !== undefined && w.i !== undefined) {
+      const c = cMap.get(w.u);
+      if (!c) return;
+      const ctx = buildBlankContext(c, w.i);
+      const right = c.answers[w.i];
+      const analysis = c.analyses?.find((a) => a.qNo === 26 + w.i!);
+      lines.push(`${idx + 1}. [选词填空] ${c.title} · 第 ${26 + w.i} 空`);
+      lines.push(`   ${ctx.before} (${26 + w.i}) ______ ${ctx.after}`);
+      lines.push(`   你的填入：${w.chosen} ｜ 正确答案：${right}`);
+      if (analysis?.explanation) lines.push(`   解析：${analysis.explanation}`);
+      lines.push("");
+    } else if (w.type === "m" && w.paperKey && w.qNo !== undefined) {
+      const m = mMap.get(w.paperKey);
+      const st = m?.statements.find((s) => s.qNo === w.qNo);
+      if (!m || !st) return;
+      lines.push(`${idx + 1}. [长篇阅读] ${m.paperTitle} · Q${st.qNo}`);
+      lines.push(`   ${st.stem}`);
+      lines.push(`   你的选择：${w.chosen} ｜ 正确答案：${st.answer} 段`);
+      if (st.explanation) lines.push(`   解析：${st.explanation}`);
+      lines.push("");
+    } else if (w.type === "r" && w.p !== undefined && w.q !== undefined) {
+      const r = rMap.get(w.p);
+      const q = r?.questions.find((item) => item.n === w.q);
+      if (!r || !q) return;
+      lines.push(`${idx + 1}. [仔细阅读] ${r.paperTitle} · ${r.title} · Q${q.n}`);
+      lines.push(`   ${q.stem}`);
+      for (const o of q.options) lines.push(`   ${o.k}. ${o.text}`);
+      lines.push(`   你的选择：${w.chosen} ｜ 正确答案：${q.answer}`);
+      if (q.explanation) lines.push(`   解析：${q.explanation}`);
+      lines.push("");
+    }
+  });
+
+  return lines.join("\n").trimEnd() + "\n";
 }

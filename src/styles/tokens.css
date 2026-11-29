@@ -1,7 +1,15 @@
 :root {
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  --font-serif: "Newsreader", "Source Serif 4", "Iowan Old Style", Georgia, "Times New Roman", serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", sans-serif;
+  --font-serif: "Charter", "Iowan Old Style", "New York", "Palatino Linotype", Georgia, "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+  --font-exam: "Times New Roman", "Liberation Serif", Georgia, "Songti SC", "STSong", "SimSun", serif;
+  --font-kai: "Palatino Linotype", "Book Antiqua", Palatino, Georgia, "Kaiti SC", "STKaiti", "KaiTi", "FangSong", "PingFang SC", serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --font-prose: var(--font-serif);
+  --prose-leading: 1.88;
+  --prose-cloze-leading: 2.15;
+  --prose-align: left;
 
   --reading-size: 17px;
   --radius-sm: 8px;
@@ -10,6 +18,46 @@
   --radius-xl: 20px;
 
   --transition-fast: 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ios-spring: 340ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html[data-font="editorial"] {
+  --font-prose: var(--font-serif);
+}
+
+html[data-font="modern"] {
+  --font-prose: var(--font-sans);
+}
+
+html[data-font="exam"] {
+  --font-prose: var(--font-exam);
+}
+
+html[data-font="kai"] {
+  --font-prose: var(--font-kai);
+}
+
+html[data-leading="compact"] {
+  --prose-leading: 1.64;
+  --prose-cloze-leading: 1.9;
+}
+
+html[data-leading="balanced"] {
+  --prose-leading: 1.88;
+  --prose-cloze-leading: 2.15;
+}
+
+html[data-leading="airy"] {
+  --prose-leading: 2.18;
+  --prose-cloze-leading: 2.48;
+}
+
+html[data-align="left"] {
+  --prose-align: left;
+}
+
+html[data-align="justify"] {
+  --prose-align: justify;
 }
 
 :root,
@@ -18,8 +66,16 @@ html[data-theme="paper"] {
   --bg: #f7f5f0;
   --bg-subtle: #efeae0;
   --card: #fffdf9;
+  --surface: #fffdf9;
   --card-hover: #ffffff;
-  --topbar-bg: rgba(247, 245, 240, 0.86);
+  --glass: rgba(255, 253, 249, 0.78);
+  --topbar-bg: rgba(247, 245, 240, 0.88);
+  --ios-glass-bg: linear-gradient(180deg, rgba(255, 254, 251, 0.80) 0%, rgba(247, 244, 238, 0.64) 100%);
+  --ios-glass-border: rgba(255, 255, 255, 0.72);
+  --ios-glass-outer: rgba(28, 31, 38, 0.08);
+  --ios-glass-shadow: 0 12px 32px rgba(28, 31, 38, 0.13), 0 2px 8px rgba(28, 31, 38, 0.06), inset 0 1px 1px rgba(255, 255, 255, 0.92), inset 0 -1px 1px rgba(28, 31, 38, 0.04);
+  --ios-pill-active-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(234, 243, 245, 0.92) 100%);
+  --ios-pill-active-shadow: 0 2px 10px rgba(30, 78, 95, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
   --ink: #1c1f26;
   --ink-prose: #262b34;
   --muted: #5f6773;
@@ -52,8 +108,16 @@ html[data-theme="sepia"] {
   --bg: #f1e9d6;
   --bg-subtle: #e7dcc4;
   --card: #f9f4e8;
+  --surface: #f9f4e8;
   --card-hover: #fcf8ef;
-  --topbar-bg: rgba(241, 233, 214, 0.88);
+  --glass: rgba(249, 244, 232, 0.82);
+  --topbar-bg: rgba(241, 233, 214, 0.9);
+  --ios-glass-bg: linear-gradient(180deg, rgba(252, 247, 236, 0.84) 0%, rgba(241, 233, 214, 0.68) 100%);
+  --ios-glass-border: rgba(255, 252, 245, 0.72);
+  --ios-glass-outer: rgba(45, 37, 28, 0.10);
+  --ios-glass-shadow: 0 12px 32px rgba(45, 37, 28, 0.15), 0 2px 8px rgba(45, 37, 28, 0.07), inset 0 1px 1px rgba(255, 252, 245, 0.88), inset 0 -1px 1px rgba(45, 37, 28, 0.05);
+  --ios-pill-active-bg: linear-gradient(180deg, rgba(255, 252, 244, 0.96) 0%, rgba(228, 239, 241, 0.92) 100%);
+  --ios-pill-active-shadow: 0 2px 10px rgba(34, 85, 96, 0.15), inset 0 1px 0 rgba(255, 252, 245, 0.95);
   --ink: #2d251c;
   --ink-prose: #352b21;
   --muted: #6e6150;
@@ -86,8 +150,16 @@ html[data-theme="night"] {
   --bg: #111418;
   --bg-subtle: #181d24;
   --card: #181d24;
+  --surface: #181d24;
   --card-hover: #1d242d;
-  --topbar-bg: rgba(17, 20, 24, 0.86);
+  --glass: rgba(24, 29, 36, 0.84);
+  --topbar-bg: rgba(17, 20, 24, 0.88);
+  --ios-glass-bg: linear-gradient(180deg, rgba(38, 46, 58, 0.76) 0%, rgba(22, 27, 35, 0.66) 100%);
+  --ios-glass-border: rgba(255, 255, 255, 0.14);
+  --ios-glass-outer: rgba(0, 0, 0, 0.42);
+  --ios-glass-shadow: 0 14px 36px rgba(0, 0, 0, 0.48), 0 2px 8px rgba(0, 0, 0, 0.28), inset 0 1px 0.5px rgba(255, 255, 255, 0.18), inset 0 -1px 1px rgba(0, 0, 0, 0.25);
+  --ios-pill-active-bg: linear-gradient(180deg, rgba(91, 180, 206, 0.26) 0%, rgba(91, 180, 206, 0.16) 100%);
+  --ios-pill-active-shadow: 0 2px 12px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.2);
   --ink: #e6ebf2;
   --ink-prose: #d7dfe9;
   --muted: #93a0b2;

@@ -3,7 +3,18 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { buildCategoryTxt, parseStudyStore } from "../src/lib/storage.ts";
+import {
+  DEFAULT_TYPOGRAPHY,
+  TYPOGRAPHY_KEY,
+  buildCategoryTxt,
+  buildWrongBookTxt,
+  computePaperProgress,
+  computeStudyStreak,
+  loadTypography,
+  parseStudyStore,
+  recordStudyActivity,
+  saveTypography,
+} from "../src/lib/storage.ts";
 import {
   buildVocabDeckFromRaw,
   buildVocabLookupMap,
@@ -193,4 +204,77 @@ test("parseStudyStore validates CET-6 study store with notebook, goalScore, and 
   assert.equal(valid.goalScore, 550);
   assert.equal(valid.examDate, "2026-12-12");
   assert.equal(valid.mockHistory?.[0]?.mode, "paper");
+  assert.equal(valid.dailyGoal, 30);
+});
+
+test("parseStudyStore preserves dailyLog, dailyGoal, and lastVisited while staying backward-compatible", () => {
+  const parsed = parseStudyStore({
+    listening: {},
+    dailyGoal: 45,
+    dailyLog: {
+      "2026-11-28": { questions: 25, minutes: 30 },
+      "bad-date": { questions: 10, minutes: 5 },
+    },
+    lastVisited: {
+      hash: "#/paper/2026-06-1",
+      label: "2026.06 卷1",
+      sublabel: "按套顺序刷题",
+      updatedAt: 123456,
+    },
+  });
+  assert.ok(parsed);
+  assert.equal(parsed.dailyGoal, 45);
+  assert.deepEqual(parsed.dailyLog, { "2026-11-28": { questions: 25, minutes: 30 } });
+  assert.equal(parsed.lastVisited?.hash, "#/paper/2026-06-1");
+});
+
+test("recordStudyActivity, computeStudyStreak, computePaperProgress, and buildWrongBookTxt work accurately", () => {
+  const baseDate = new Date(2026, 10, 29, 10, 0, 0);
+  const yesterday = new Date(2026, 10, 28, 10, 0, 0);
+  let st = parseStudyStore({ wrong: [] });
+  assert.ok(st);
+
+  st = recordStudyActivity(st, 20, 15, yesterday);
+  st = recordStudyActivity(st, 12, 25, baseDate);
+
+  const streak = computeStudyStreak(st.dailyLog, baseDate);
+  assert.equal(streak.streakDays, 2);
+  assert.equal(streak.todayQuestions, 12);
+  assert.equal(streak.todayMinutes, 25);
+  assert.equal(streak.weekQuestions, 32);
+
+  const firstPaper = bank.papers[0];
+  const emptyProg = computePaperProgress(firstPaper, st);
+  assert.equal(emptyProg.doneParts, 0);
+  assert.equal(emptyProg.isStarted, false);
+
+  st.cloze[firstPaper.clozeNo] = { best: 8, last: 8, total: 10 };
+  st.reading[firstPaper.readingNos[0]] = { best: 5, last: 5, total: 5 };
+  const partialProg = computePaperProgress(firstPaper, st);
+  assert.equal(partialProg.doneParts, 2);
+  assert.equal(partialProg.totalParts, 7);
+  assert.equal(partialProg.isStarted, true);
+  assert.equal(partialProg.isComplete, false);
+
+  const sampleReading = bank.readings[0];
+  st.wrong.push({
+    id: `r:${sampleReading.no}:${sampleReading.questions[0].n}`,
+    type: "r",
+    p: sampleReading.no,
+    q: sampleReading.questions[0].n,
+    chosen: "A",
+    ts: Date.now(),
+  });
+  const wrongTxt = buildWrongBookTxt(st, bank);
+  assert.ok(wrongTxt.includes("错题本导出"));
+  assert.ok(wrongTxt.includes(sampleReading.questions[0].stem));
+});
+
+test("typography preset defaults and helpers execute cleanly in SSR/Node without DOM", () => {
+  assert.equal(TYPOGRAPHY_KEY, "cet6-typography-v1");
+  const loaded = loadTypography();
+  assert.deepEqual(loaded, DEFAULT_TYPOGRAPHY);
+  assert.doesNotThrow(() => {
+    saveTypography({ fontPreset: "modern", leading: "airy", textAlign: "justify" });
+  });
 });

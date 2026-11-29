@@ -1,19 +1,21 @@
 import { useMemo, useState } from "react";
 import {
+  CET6_BANK,
   clozeByNo,
   listeningById,
   matchingById,
   readingByNo,
 } from "../data";
 import type { StudyStore } from "../types/quiz";
-import { buildBlankContext } from "../lib/storage";
-import { CheckCircleIcon } from "./Icons";
+import { buildBlankContext, buildWrongBookTxt, downloadTextFile } from "../lib/storage";
+import { CheckCircleIcon, DownloadIcon, EyeOffIcon, SearchIcon } from "./Icons";
 
 interface WrongBookViewProps {
   store: StudyStore;
   onNavigate: (hash: string) => void;
   onRemoveWrong: (id: string) => void;
   onClearWrong: () => void;
+  onToast: (msg: string) => void;
 }
 
 type WrongFilter = "all" | "l" | "c" | "m" | "r";
@@ -23,8 +25,12 @@ export function WrongBookView({
   onNavigate,
   onRemoveWrong,
   onClearWrong,
+  onToast,
 }: WrongBookViewProps) {
   const [filter, setFilter] = useState<WrongFilter>("all");
+  const [search, setSearch] = useState("");
+  const [quizMode, setQuizMode] = useState(false);
+  const [revealed, setRevealed] = useState<Record<string, boolean>>({});
 
   const sortedItems = useMemo(
     () => [...store.wrong].sort((a, b) => (b.ts || 0) - (a.ts || 0)),
@@ -32,9 +38,37 @@ export function WrongBookView({
   );
 
   const filteredItems = useMemo(() => {
-    if (filter === "all") return sortedItems;
-    return sortedItems.filter((w) => w.type === filter);
-  }, [filter, sortedItems]);
+    const q = search.trim().toLowerCase();
+    return sortedItems.filter((w) => {
+      if (filter !== "all" && w.type !== filter) return false;
+      if (!q) return true;
+      if (w.type === "l" && w.paperKey && w.qNo !== undefined) {
+        const exam = listeningById(w.paperKey);
+        const item = exam?.questions.find((x) => x.qNo === w.qNo);
+        const txt = `${exam?.title || ""} ${item?.stem || ""} ${item?.explanation || ""}`.toLowerCase();
+        return txt.includes(q);
+      }
+      if (w.type === "m" && w.paperKey && w.qNo !== undefined) {
+        const m = matchingById(w.paperKey);
+        const st = m?.statements.find((s) => s.qNo === w.qNo);
+        const txt = `${m?.paperTitle || ""} ${st?.stem || ""} ${st?.explanation || ""}`.toLowerCase();
+        return txt.includes(q);
+      }
+      if (w.type === "r" && w.p !== undefined && w.q !== undefined) {
+        const r = readingByNo(w.p);
+        const item = r?.questions.find((x) => x.n === w.q);
+        const txt = `${r?.title || ""} ${item?.stem || ""} ${item?.explanation || ""}`.toLowerCase();
+        return txt.includes(q);
+      }
+      if (w.type === "c" && w.u !== undefined && w.i !== undefined) {
+        const c = clozeByNo(w.u);
+        const ctx = c ? buildBlankContext(c, w.i) : { before: "", after: "" };
+        const txt = `${c?.title || ""} ${ctx.before} ${ctx.after} ${c?.answers[w.i] || ""}`.toLowerCase();
+        return txt.includes(q);
+      }
+      return true;
+    });
+  }, [filter, search, sortedItems]);
 
   const counts = useMemo(() => {
     const res = { all: sortedItems.length, l: 0, c: 0, m: 0, r: 0 };
@@ -88,12 +122,38 @@ export function WrongBookView({
           <div className="hero-eyebrow">Mistake Notebook</div>
           <h1>错题本 · 共 {sortedItems.length} 题</h1>
           <p className="hero-desc">
-            支持按题型筛选并一键跳回对应真题页面重练。
+            支持按题型与关键词筛选、开启「遮盖答案自测」、导出 TXT 打印复习以及一键跳回原题重练。
           </p>
         </div>
 
         <div className="hero-side">
           <div className="hero-actions">
+            <button
+              type="button"
+              className={`btn small${quizMode ? " primary" : ""}`}
+              onClick={() => {
+                setQuizMode((v) => !v);
+                setRevealed({});
+              }}
+            >
+              <EyeOffIcon />
+              <span>{quizMode ? "退出自测（显示答案）" : "遮盖答案自测"}</span>
+            </button>
+            <button
+              type="button"
+              className="btn small"
+              onClick={() => {
+                downloadTextFile(
+                  `cet6-mistakes-${new Date().toISOString().slice(0, 10)}.txt`,
+                  buildWrongBookTxt(store, CET6_BANK),
+                  "text/plain;charset=utf-8"
+                );
+                onToast("已导出错题本 TXT");
+              }}
+            >
+              <DownloadIcon />
+              <span>导出错题 TXT</span>
+            </button>
             <button
               type="button"
               className="btn small ghost"
@@ -130,10 +190,48 @@ export function WrongBookView({
             </button>
           ))}
         </div>
+
+        <div className="search-box compact-search">
+          <SearchIcon />
+          <input
+            type="search"
+            value={search}
+            onChange={(ev) => setSearch(ev.target.value)}
+            placeholder="搜索错题题干、套卷或解析…"
+          />
+        </div>
       </div>
 
       <div className="wrong-list">
         {filteredItems.map((w) => {
+          const isHidden = quizMode && !revealed[w.id];
+
+          const renderRevealOrAnswer = (
+            yourAns: string,
+            rightAns: string,
+            explain?: string
+          ) => {
+            if (isHidden) {
+              return (
+                <div className="wrong-reveal-box">
+                  <button
+                    type="button"
+                    className="btn small"
+                    onClick={() => setRevealed((prev) => ({ ...prev, [w.id]: true }))}
+                  >
+                    点击查看正确答案与解析 ↓
+                  </button>
+                </div>
+              );
+            }
+            return (
+              <div className="obj-explain">
+                你的选择：<b>{yourAns}</b> · 正确答案：<b>{rightAns}</b>
+                {explain && <div style={{ marginTop: 4 }}>{explain}</div>}
+              </div>
+            );
+          };
+
           if (w.type === "l" && w.paperKey && w.qNo !== undefined) {
             const exam = listeningById(w.paperKey);
             const q = exam?.questions.find((item) => item.qNo === w.qNo);
@@ -162,10 +260,7 @@ export function WrongBookView({
                   </div>
                 </div>
                 <div className="obj-prompt">{q.stem || `Q${q.qNo}`}</div>
-                <div className="obj-explain">
-                  你的选择：<b>{w.chosen}</b> · 正确答案：<b>{q.answer}</b>
-                  {q.explanation && <div style={{ marginTop: 4 }}>{q.explanation}</div>}
-                </div>
+                {renderRevealOrAnswer(w.chosen, q.answer, q.explanation)}
               </div>
             );
           }
@@ -198,10 +293,7 @@ export function WrongBookView({
                   </div>
                 </div>
                 <div className="obj-prompt">{st.stem}</div>
-                <div className="obj-explain">
-                  你的选择：<b>{w.chosen}</b> · 正确答案：<b>{st.answer} 段</b>
-                  {st.explanation && <div style={{ marginTop: 4 }}>{st.explanation}</div>}
-                </div>
+                {renderRevealOrAnswer(w.chosen, `${st.answer} 段`, st.explanation)}
               </div>
             );
           }
@@ -234,10 +326,7 @@ export function WrongBookView({
                   </div>
                 </div>
                 <div className="obj-prompt">{q.stem}</div>
-                <div className="obj-explain">
-                  你的选择：<b>{w.chosen}</b> · 正确答案：<b>{q.answer}</b>
-                  {q.explanation && <div style={{ marginTop: 4 }}>{q.explanation}</div>}
-                </div>
+                {renderRevealOrAnswer(w.chosen, q.answer, q.explanation)}
               </div>
             );
           }
@@ -247,6 +336,7 @@ export function WrongBookView({
             if (!c) return null;
             const ctx = buildBlankContext(c, w.i);
             const right = c.answers[w.i];
+            const analysis = c.analyses?.find((a) => a.qNo === 26 + w.i!);
             return (
               <div key={w.id} className="quiz-card wrong-item">
                 <div className="obj-head">
@@ -273,9 +363,7 @@ export function WrongBookView({
                 <div className="obj-prompt">
                   {ctx.before} <b>({26 + w.i}) ______</b> {ctx.after}
                 </div>
-                <div className="obj-explain">
-                  你的填入：<b>{w.chosen}</b> · 正确答案：<b>{right}</b>
-                </div>
+                {renderRevealOrAnswer(w.chosen, right, analysis?.explanation)}
               </div>
             );
           }

@@ -142,9 +142,15 @@ export function PaperPracticeView({
     partIdx >= 0 && partIdx + 1 < PART_SPECS.length
       ? PART_SPECS[partIdx + 1]
       : undefined;
+  const completedPartsCount = PART_SPECS.filter((s) => Boolean(partStatus(s.key))).length;
 
   const jumpPart = (key: PaperPartKey) => {
     setActivePart(key);
+    try {
+      window.history.replaceState(null, "", `#/paper/${paper.paperKey}/${key}`);
+    } catch {
+      // ignore history errors
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -205,23 +211,39 @@ export function PaperPracticeView({
         </div>
       </div>
 
-      <div className="paper-stepper">
-        {PART_SPECS.map((spec) => {
-          const st = partStatus(spec.key);
-          return (
-            <button
-              key={spec.key}
-              type="button"
-              className={`fpill${activePart === spec.key ? " active" : ""}${
-                st ? " done-step" : ""
-              }`}
-              onClick={() => jumpPart(spec.key)}
-            >
-              <span>{spec.label}</span>
-              {st && <span className="step-score tabular">{st}</span>}
-            </button>
-          );
-        })}
+      <div className="paper-stepper-wrap">
+        <div className="paper-stepper-head">
+          <span className="practice-meta">
+            当前部分：<b>{activeSpec.label}</b> · 建议用时 {activeSpec.targetMin} 分钟
+          </span>
+          <span className="practice-meta tabular">
+            本套完成度 <b>{completedPartsCount}/{PART_SPECS.length}</b>
+          </span>
+        </div>
+        <div className="paper-progress-track" style={{ marginBottom: 10 }}>
+          <div
+            className="paper-progress-fill"
+            style={{ width: `${Math.round((completedPartsCount / PART_SPECS.length) * 100)}%` }}
+          />
+        </div>
+        <div className="paper-stepper">
+          {PART_SPECS.map((spec) => {
+            const st = partStatus(spec.key);
+            return (
+              <button
+                key={spec.key}
+                type="button"
+                className={`fpill${activePart === spec.key ? " active" : ""}${
+                  st ? " done-step" : ""
+                }`}
+                onClick={() => jumpPart(spec.key)}
+              >
+                <span>{spec.label}</span>
+                {st && <span className="step-score tabular">{st}</span>}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {activePart === "writing" && writing && (

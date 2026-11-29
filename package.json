@@ -10,7 +10,8 @@
     "build": "tsc --noEmit && vite build",
     "build:standalone": "SINGLEFILE=1 vite build --outDir standalone && cp standalone/index.html standalone/ge-writing-drill.html",
     "build:all": "npm run build && npm run build:standalone && mkdir -p deploy && python3 -c \"import zipfile, os; z = zipfile.ZipFile('deploy/ge-writing-drill-dist.zip', 'w', zipfile.ZIP_DEFLATED); [z.write(os.path.join(r, f), os.path.relpath(os.path.join(r, f), 'dist')) for r, _, fs in os.walk('dist') for f in fs]; z.close()\"",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "deploy:cf": "npx wrangler pages deploy dist --project-name=cet6-drill --branch=main"
   },
   "dependencies": {
     "perfect-freehand": "^1.2.3",
