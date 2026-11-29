@@ -1,36 +1,50 @@
 export interface ReadingOption {
   k: string;
   text: string;
+  zh?: string;
 }
 
 export interface ReadingQuestion {
   n: number;
+  id?: string;
   stem: string;
+  zhStem?: string;
   options: ReadingOption[];
   answer: string;
+  explanation?: string;
+  evidenceQuote?: string;
 }
 
 export interface ReadingPassage {
   no: number;
+  id?: string;
   title: string;
+  priority?: number;
+  source?: string[];
   text: string;
+  zhPassage?: string;
   questions: ReadingQuestion[];
 }
 
 export interface ClozeBankItem {
   word: string;
   pos?: string;
+  phonetic?: string;
   meaning?: string;
 }
 
 export interface ClozePassage {
   no: number;
+  id?: string;
   title: string;
   cn?: string;
   label?: string;
   seq?: number;
   group?: string;
+  priority?: number;
+  source?: string[];
   text: string;
+  zhPassage?: string;
   answers: string[];
   bank: ClozeBankItem[];
   meaning?: Record<string, string | undefined>;
@@ -43,6 +57,7 @@ export interface WritingSample {
   label: string;
   layout: WritingSampleLayout;
   content: string;
+  zhContent?: string;
 }
 
 export interface WritingTask {
@@ -52,11 +67,30 @@ export interface WritingTask {
   label: string;
   enTitle: string;
   cnTitle: string;
+  priority?: number;
+  source?: string[];
   minWords?: number;
   maxWords?: number;
   prompt: string;
+  zhPrompt?: string;
   checklist: string[];
   samples: WritingSample[];
+}
+
+export type ObjectiveMode = "tf" | "terms" | "matching";
+
+export interface ObjectiveQuestion {
+  id: string;
+  mode: ObjectiveMode;
+  unitNumber: number;
+  topic: string;
+  prompt: string;
+  zh: string;
+  options: string[];
+  optionZh: string[];
+  answer: number;
+  explanation: string;
+  source?: string[];
 }
 
 export interface QuestionBankData {
@@ -64,15 +98,19 @@ export interface QuestionBankData {
   clozes: ClozePassage[];
   zongce: ClozePassage[];
   writings: WritingTask[];
+  tf: ObjectiveQuestion[];
+  terms: ObjectiveQuestion[];
+  matching: ObjectiveQuestion[];
 }
 
 export interface VocabCard {
   id: string;
   term: string;
   pos?: string;
+  phonetic?: string;
   meaning: string;
   source: string;
-  category: "cloze" | "writing";
+  category: "cloze" | "writing" | "term";
   example?: string;
   navigateTo: string;
 }
@@ -84,13 +122,21 @@ export interface ScoreRecord {
   updatedAt?: number;
 }
 
+export interface ObjectiveRecord {
+  correct: boolean;
+  chosen: number;
+  updatedAt: number;
+}
+
 export interface WrongItem {
   id: string;
-  type: "r" | "c";
+  type: "r" | "c" | "tf" | "terms" | "matching";
   p?: number;
   q?: number;
   u?: number;
   i?: number;
+  qid?: string;
+  chosenIdx?: number;
   chosen: string;
   ts: number;
 }
@@ -113,6 +159,7 @@ export interface MockExamRecord {
 export interface StudyStore {
   reading: Record<number, ScoreRecord>;
   cloze: Record<number, ScoreRecord>;
+  objective?: Record<string, ObjectiveRecord>;
   wrong: WrongItem[];
   bookmarks?: string[];
   drafts?: Record<string, WritingDraft>;
@@ -134,6 +181,7 @@ export type RouteState =
   | { view: "cloze"; no: number }
   | { view: "writing-list" }
   | { view: "writing"; id: string }
+  | { view: "objective"; mode: ObjectiveMode }
   | { view: "vocab" }
   | { view: "mock" }
   | { view: "wrong" }

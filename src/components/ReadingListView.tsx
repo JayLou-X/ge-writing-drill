@@ -67,16 +67,16 @@ export function ReadingListView({
       <div className="hero">
         <div>
           <div className="hero-eyebrow">Reading Comprehension</div>
-          <h1>阅读理解 · 12 篇精读训练</h1>
+          <h1>阅读理解 · {readings.length} 篇精读训练</h1>
           <p className="hero-desc">
-            已从习题册完整还原 12 篇自然段落划分（共 60 题）。支持段落编号、划词高亮、离线英语朗读与错题自动收集。
+            已同步完整真题库 {readings.length} 篇自然段落阅读（共 {stats.totalQuestions} 题），内置逐段中文译文、逐题原文证据定位、划词高亮与错题收集。
           </p>
         </div>
 
         <div className="hero-side">
           <div className="hero-stats">
             <span className="metric-chip tabular">
-              已完成 <b>{stats.done}/12</b> 篇
+              已完成 <b>{stats.done}/{readings.length}</b> 篇
             </span>
             <span className="metric-chip tabular">
               平均 <b>{stats.avg}</b> 分
@@ -93,8 +93,8 @@ export function ReadingListView({
                 onClick={() => onNavigate(`#/read/${nextTodo.no}`)}
               >
                 {store.reading[nextTodo.no]
-                  ? "重新刷 Passage 1"
-                  : `继续练习 Passage ${nextTodo.no}`}{" "}
+                  ? `重新刷 ${nextTodo.title}`
+                  : `继续练习 ${nextTodo.no}. ${nextTodo.title}`}{" "}
                 →
               </button>
             )}
@@ -106,7 +106,7 @@ export function ReadingListView({
               className="btn subtle"
               onClick={() => onNavigate("#/mock")}
             >
-              进入模拟考场
+              进入 70 分钟模考
             </button>
           </div>
         </div>
@@ -140,7 +140,7 @@ export function ReadingListView({
           <h3>当前筛选下没有篇目</h3>
           <p>切换上方筛选条件即可查看其他阅读篇章。</p>
           <button type="button" className="btn" onClick={() => setFilter("all")}>
-            查看全部 12 篇
+            查看全部 {readings.length} 篇
           </button>
         </div>
       ) : (

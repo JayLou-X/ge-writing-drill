@@ -95,14 +95,16 @@ export function WritingListView({
     );
   };
 
+  const firstId = writings[0]?.id || "wt1";
+
   return (
     <section>
       <div className="hero">
         <div>
           <div className="hero-eyebrow">Writing Studio</div>
-          <h1>作文精练 · 7 道真题与 8 篇范文</h1>
+          <h1>作文精练 · {writings.length} 道真题与参考范文</h1>
           <p className="hero-desc">
-            完整收录习题册「第一部分 · 作文」全部补充题与综训 3 题库。支持在线写作实时字数统计、齐头式/缩进式切换、写作要点自查及核心表达「挖空背诵」。
+            完整收录复习手册公文写作（{counts.unit} 题）与习题册综合写作（{counts.zongxun} 题），提供中英对照题干与范文译文、实时字数统计、要点自查与盲写对照。
           </p>
         </div>
 
@@ -122,16 +124,16 @@ export function WritingListView({
             <button
               type="button"
               className="btn primary"
-              onClick={() => onNavigate("#/writing/w1")}
+              onClick={() => onNavigate(`#/writing/${firstId}`)}
             >
-              从邀请函开始练笔 →
+              从第一题开始练笔 →
             </button>
             <button
               type="button"
               className="btn subtle"
               onClick={() => onNavigate("#/vocab")}
             >
-              背诵作文高频表达
+              背诵术语与词汇
             </button>
           </div>
         </div>
@@ -142,8 +144,8 @@ export function WritingListView({
           {(
             [
               { id: "all", label: `全部 (${counts.all})` },
-              { id: "unit", label: `应用文单元 (${counts.unit})` },
-              { id: "zongxun", label: `综训 3 (${counts.zongxun})` },
+              { id: "unit", label: `公文应用文 (${counts.unit})` },
+              { id: "zongxun", label: `综训写作 (${counts.zongxun})` },
               { id: "drafted", label: `已有草稿 (${counts.drafted})` },
               { id: "bookmarked", label: `收藏 (${counts.bookmarked})` },
             ] as const
@@ -163,7 +165,7 @@ export function WritingListView({
       {filtered.length === 0 ? (
         <div className="empty-state">
           <h3>当前筛选下没有写作题</h3>
-          <p>切换上方筛选条件即可查看全部 7 道写作题。</p>
+          <p>切换上方筛选条件即可查看全部 {writings.length} 道写作题。</p>
           <button type="button" className="btn" onClick={() => setFilter("all")}>
             查看全部写作题
           </button>
@@ -172,13 +174,13 @@ export function WritingListView({
         <>
           {unitItems.length > 0 && (
             <>
-              <div className="sec-title">应用文写作 · 教材单元（3 篇）</div>
+              <div className="sec-title">应用文写作 · 教材与手册（{unitItems.length} 题）</div>
               <div className="grid">{unitItems.map(renderCard)}</div>
             </>
           )}
           {zongxunItems.length > 0 && (
             <>
-              <div className="sec-title">综合写作 · 综训 3（4 篇 · 120–180 词）</div>
+              <div className="sec-title">综合写作 · 综训（{zongxunItems.length} 题）</div>
               <div className="grid">{zongxunItems.map(renderCard)}</div>
             </>
           )}

@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   ALL_CLOZES,
+  ALL_OBJECTIVES,
   CLOZES,
+  MATCHING_QUESTIONS,
   QUESTION_BANK,
   READINGS,
+  TERM_QUESTIONS,
+  TF_QUESTIONS,
   WRITINGS,
   ZONGCE,
   clozeByNo,
@@ -13,6 +17,8 @@ import {
 import type {
   ClozePassage,
   MockExamRecord,
+  ObjectiveMode,
+  ObjectiveQuestion,
   ReadingPassage,
   RouteState,
   StudyStore,
@@ -39,6 +45,7 @@ import { WritingListView } from "./components/WritingListView";
 import { WritingPracticeView } from "./components/WritingPracticeView";
 import { VocabView } from "./components/VocabView";
 import { MockExamView } from "./components/MockExamView";
+import { ObjectiveDrillView } from "./components/ObjectiveDrillView";
 import { WrongBookView } from "./components/WrongBookView";
 import { BankHubView } from "./components/BankHubView";
 
@@ -46,6 +53,13 @@ function parseHashRoute(hash: string): RouteState {
   const clean = (hash || "#/").replace(/^#\/?/, "");
   const parts = clean.split("/").filter(Boolean);
   const head = parts[0] || "";
+  if (head === "drill") {
+    const mode = parts[1];
+    if (mode === "tf" || mode === "terms" || mode === "matching") {
+      return { view: "objective", mode: mode as ObjectiveMode };
+    }
+    return { view: "objective", mode: "tf" };
+  }
   if (head === "read" && parts[1]) {
     const no = parseInt(parts[1], 10);
     if (!Number.isNaN(no) && readingByNo(no)) {
@@ -275,10 +289,64 @@ export function App() {
     []
   );
 
+  const handleAnswerObjective = useCallback(
+    (question: ObjectiveQuestion, chosenIdx: number) => {
+      const isCorrect = chosenIdx === question.answer;
+      setStore((prev) => {
+        const now = Date.now();
+        const key = `${question.mode}:${question.id}`;
+        let wrongList = prev.wrong.filter((w) => w.id !== key);
+        if (!isCorrect) {
+          wrongList = [
+            ...wrongList,
+            {
+              id: key,
+              type: question.mode,
+              qid: question.id,
+              chosenIdx,
+              chosen: question.options[chosenIdx] || "未答",
+              ts: now,
+            },
+          ];
+        }
+        const nextStore: StudyStore = {
+          ...prev,
+          objective: {
+            ...(prev.objective || {}),
+            [question.id]: {
+              correct: isCorrect,
+              chosen: chosenIdx,
+              updatedAt: now,
+            },
+          },
+          wrong: wrongList,
+        };
+        saveStore(nextStore);
+        return nextStore;
+      });
+    },
+    []
+  );
+
   const handleCompleteMock = useCallback(
     (params: {
       mode: "full" | "sprint";
       durationSec: number;
+      tfResults: Array<{
+        question: ObjectiveQuestion;
+        chosen: number | null;
+        correct: boolean;
+      }>;
+      termResults: Array<{
+        question: ObjectiveQuestion;
+        chosen: number | null;
+        correct: boolean;
+      }>;
+      matchingResults: Array<{
+        question: ObjectiveQuestion;
+        chosen: number | null;
+        correct: boolean;
+      }>;
       readingResults: Array<{
         passage: ReadingPassage;
         answers: string[];
@@ -296,8 +364,39 @@ export function App() {
         let wrongList = prev.wrong.slice();
         const readingMap = { ...prev.reading };
         const clozeMap = { ...prev.cloze };
+        const objectiveMap = { ...(prev.objective || {}) };
         const drafts = { ...(prev.drafts || {}) };
         const now = Date.now();
+
+        for (const item of [
+          ...params.tfResults,
+          ...params.termResults,
+          ...params.matchingResults,
+        ]) {
+          const q = item.question;
+          const key = `${q.mode}:${q.id}`;
+          wrongList = wrongList.filter((w) => w.id !== key);
+          if (item.chosen !== null) {
+            objectiveMap[q.id] = {
+              correct: item.correct,
+              chosen: item.chosen,
+              updatedAt: now,
+            };
+          }
+          if (!item.correct) {
+            wrongList.push({
+              id: key,
+              type: q.mode,
+              qid: q.id,
+              chosenIdx: item.chosen ?? undefined,
+              chosen:
+                item.chosen !== null
+                  ? q.options[item.chosen] || "未答"
+                  : "未答",
+              ts: now,
+            });
+          }
+        }
 
         for (const rr of params.readingResults) {
           rr.passage.questions.forEach((q, qi) => {
@@ -371,6 +470,7 @@ export function App() {
           ...prev,
           reading: readingMap,
           cloze: clozeMap,
+          objective: objectiveMap,
           wrong: wrongList,
           drafts,
           mockHistory,
@@ -490,6 +590,18 @@ export function App() {
       );
     }
 
+    if (route.view === "objective") {
+      return (
+        <ObjectiveDrillView
+          mode={route.mode}
+          store={store}
+          onAnswerObjective={handleAnswerObjective}
+          onNavigate={navigate}
+          onToast={showToast}
+        />
+      );
+    }
+
     if (route.view === "vocab") {
       return (
         <VocabView
@@ -548,7 +660,9 @@ export function App() {
       <TopBar
         route={route}
         store={store}
+        totalReading={READINGS.length}
         totalCloze={ALL_CLOZES.length}
+        totalObjective={ALL_OBJECTIVES.length}
         theme={theme}
         onThemeChange={setTheme}
         onNavigate={navigate}
@@ -557,7 +671,10 @@ export function App() {
       <main className="wrap">{renderView()}</main>
 
       <footer className="foot">
-        内容整理自《通用工程英语写作》复习手册与配套习题册（阅读 12 篇 × 5 题、选词填空 5 个单元、作文训练 7 题 8 篇范文），以及综测六级选词填空 6 篇，仅供个人学习使用。
+        内容已同步完整真题库（正误判断 {TF_QUESTIONS.length} 题、名词解释{" "}
+        {TERM_QUESTIONS.length} 题、句意搭配 {MATCHING_QUESTIONS.length} 题、完型填空{" "}
+        {ALL_CLOZES.length} 篇、阅读理解 {READINGS.length} 篇 × 5 题、写作{" "}
+        {WRITINGS.length} 题，均配中文译文与原文依据），仅供个人学习使用。
       </footer>
 
       <div

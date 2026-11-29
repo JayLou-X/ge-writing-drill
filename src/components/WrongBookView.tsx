@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { clozeByNo, readingByNo } from "../data";
+import { clozeByNo, objectiveById, readingByNo } from "../data";
 import type { StudyStore } from "../types/quiz";
 import { buildBlankContext } from "../lib/storage";
 import { CheckCircleIcon } from "./Icons";
@@ -11,7 +11,7 @@ interface WrongBookViewProps {
   onClearWrong: () => void;
 }
 
-type WrongFilter = "all" | "reading" | "textbook" | "zongce";
+type WrongFilter = "all" | "objective" | "reading" | "textbook" | "zongce";
 
 export function WrongBookView({
   store,
@@ -29,7 +29,11 @@ export function WrongBookView({
   const filteredItems = useMemo(() => {
     return sortedItems.filter((w) => {
       if (filter === "all") return true;
+      if (filter === "objective") {
+        return w.type === "tf" || w.type === "terms" || w.type === "matching";
+      }
       if (filter === "reading") return w.type === "r";
+      if (w.type !== "c") return false;
       const c = w.u !== undefined ? clozeByNo(w.u) : undefined;
       if (!c) return false;
       if (filter === "zongce") return c.group === "zc";
@@ -38,18 +42,22 @@ export function WrongBookView({
   }, [filter, sortedItems]);
 
   const counts = useMemo(() => {
+    let objective = 0;
     let reading = 0;
     let textbook = 0;
     let zongce = 0;
     for (const w of sortedItems) {
-      if (w.type === "r") reading += 1;
-      else {
+      if (w.type === "tf" || w.type === "terms" || w.type === "matching") {
+        objective += 1;
+      } else if (w.type === "r") {
+        reading += 1;
+      } else {
         const c = w.u !== undefined ? clozeByNo(w.u) : undefined;
         if (c?.group === "zc") zongce += 1;
         else textbook += 1;
       }
     }
-    return { all: sortedItems.length, reading, textbook, zongce };
+    return { all: sortedItems.length, objective, reading, textbook, zongce };
   }, [sortedItems]);
 
   if (sortedItems.length === 0) {
@@ -121,9 +129,10 @@ export function WrongBookView({
           {(
             [
               { id: "all", label: `全部 (${counts.all})` },
+              { id: "objective", label: `公文客观题 (${counts.objective})` },
               { id: "reading", label: `阅读理解 (${counts.reading})` },
-              { id: "textbook", label: `教材填空 (${counts.textbook})` },
-              { id: "zongce", label: `综测填空 (${counts.zongce})` },
+              { id: "textbook", label: `公文填空 (${counts.textbook})` },
+              { id: "zongce", label: `综训填空 (${counts.zongce})` },
             ] as const
           ).map((f) => (
             <button
@@ -226,6 +235,66 @@ export function WrongBookView({
                     type="button"
                     className="btn small"
                     onClick={() => onNavigate(`#/cloze/${c.no}`)}
+                  >
+                    去重做
+                  </button>
+                  <button
+                    type="button"
+                    className="btn small ghost"
+                    onClick={() => onRemoveWrong(w.id)}
+                  >
+                    标为已掌握
+                  </button>
+                </div>
+              </div>
+            );
+          }
+
+          if (w.type === "tf" || w.type === "terms" || w.type === "matching") {
+            const q = w.qid ? objectiveById(w.qid) : undefined;
+            if (!q) return null;
+            const modeLabel =
+              w.type === "tf"
+                ? "正误判断"
+                : w.type === "terms"
+                ? "名词解释"
+                : "句意搭配";
+            return (
+              <div key={w.id} className="wrong-item">
+                <div className="wrong-top">
+                  <span className="wrong-src">
+                    {modeLabel} · Unit {q.unitNumber} · {q.topic}
+                  </span>
+                </div>
+                <div className="wrong-stem">
+                  {q.prompt}
+                  <div className="obj-zh" style={{ marginTop: 4 }}>
+                    {q.zh}
+                  </div>
+                </div>
+                <div className="ans-row">
+                  <span className="ans-lbl">你的答案</span>
+                  <span className="ans-you">{w.chosen}</span>
+                </div>
+                <div className="ans-row">
+                  <span className="ans-lbl">正确答案</span>
+                  <span className="ans-right">
+                    {q.options[q.answer]}
+                    {q.optionZh?.[q.answer] &&
+                    q.optionZh[q.answer] !== q.options[q.answer]
+                      ? ` (${q.optionZh[q.answer]})`
+                      : ""}
+                  </span>
+                </div>
+                <div className="obj-explain" style={{ marginTop: 8 }}>
+                  <b>解析：</b>
+                  {q.explanation}
+                </div>
+                <div className="wrong-actions">
+                  <button
+                    type="button"
+                    className="btn small"
+                    onClick={() => onNavigate(`#/drill/${w.type}`)}
                   >
                     去重做
                   </button>

@@ -1,6 +1,8 @@
 import rawBank from "./question-bank.json";
 import type {
   ClozePassage,
+  ObjectiveMode,
+  ObjectiveQuestion,
   QuestionBankData,
   ReadingPassage,
   WritingTask,
@@ -22,11 +24,23 @@ export const ZONGXUN_WRITINGS: WritingTask[] = WRITINGS.filter(
   (w) => w.group === "zongxun"
 );
 
+export const TF_QUESTIONS: ObjectiveQuestion[] = bank.tf || [];
+export const TERM_QUESTIONS: ObjectiveQuestion[] = bank.terms || [];
+export const MATCHING_QUESTIONS: ObjectiveQuestion[] = bank.matching || [];
+export const ALL_OBJECTIVES: ObjectiveQuestion[] = [
+  ...TF_QUESTIONS,
+  ...TERM_QUESTIONS,
+  ...MATCHING_QUESTIONS,
+];
+
 export const QUESTION_BANK: QuestionBankData = {
   readings: READINGS,
   clozes: CLOZES,
   zongce: ZONGCE,
   writings: WRITINGS,
+  tf: TF_QUESTIONS,
+  terms: TERM_QUESTIONS,
+  matching: MATCHING_QUESTIONS,
 };
 
 export function readingByNo(no: number): ReadingPassage | undefined {
@@ -39,4 +53,14 @@ export function clozeByNo(no: number): ClozePassage | undefined {
 
 export function writingById(id: string): WritingTask | undefined {
   return WRITINGS.find((w) => w.id === id);
+}
+
+export function objectivesByMode(mode: ObjectiveMode): ObjectiveQuestion[] {
+  if (mode === "tf") return TF_QUESTIONS;
+  if (mode === "terms") return TERM_QUESTIONS;
+  return MATCHING_QUESTIONS;
+}
+
+export function objectiveById(id: string): ObjectiveQuestion | undefined {
+  return ALL_OBJECTIVES.find((q) => q.id === id);
 }

@@ -136,7 +136,7 @@ export function buildVocabDeck(data: QuestionBankData): VocabCard[] {
   const cards: VocabCard[] = [];
   const seenCloze = new Set<string>();
 
-  for (const c of data.clozes) {
+  for (const c of [...data.clozes, ...(data.zongce || [])]) {
     const parts = c.text.split("___");
     const filledText = parts
       .map((part, i) => (i < c.answers.length ? `${part}[${c.answers[i]}]` : part))
@@ -155,6 +155,7 @@ export function buildVocabDeck(data: QuestionBankData): VocabCard[] {
         id: `cloze:${key}`,
         term: b.word,
         pos: b.pos || undefined,
+        phonetic: b.phonetic || undefined,
         meaning: b.meaning || "",
         source: `${c.label || `Unit ${c.no}`}${c.cn ? ` · ${c.cn}` : ""}`,
         category: "cloze",
@@ -164,6 +165,24 @@ export function buildVocabDeck(data: QuestionBankData): VocabCard[] {
         navigateTo: `#/cloze/${c.no}`,
       });
     }
+  }
+
+  const seenTerm = new Set<string>();
+  for (const t of data.terms || []) {
+    const ansEn = t.options[t.answer] || "";
+    const ansZh = (t.optionZh && t.optionZh[t.answer]) || "";
+    const key = ansEn.toLowerCase();
+    if (!ansEn || seenTerm.has(key)) continue;
+    seenTerm.add(key);
+    cards.push({
+      id: `term:${key}`,
+      term: ansEn,
+      meaning: `${ansZh} — ${t.zh}`,
+      source: `Unit ${t.unitNumber} · ${t.topic}`,
+      category: "term",
+      example: t.prompt,
+      navigateTo: "#/drill/terms",
+    });
   }
 
   const seenWriting = new Set<string>();

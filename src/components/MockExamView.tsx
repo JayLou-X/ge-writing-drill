@@ -1,8 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CLOZES, READINGS, WRITINGS, ZONGCE } from "../data";
+import {
+  ALL_CLOZES,
+  MATCHING_QUESTIONS,
+  READINGS,
+  TERM_QUESTIONS,
+  TF_QUESTIONS,
+  WRITINGS,
+} from "../data";
 import type {
   ClozePassage,
   MockExamRecord,
+  ObjectiveQuestion,
   ReadingPassage,
   StudyStore,
   WritingTask,
@@ -21,6 +29,21 @@ interface MockExamViewProps {
   onCompleteMock: (params: {
     mode: "full" | "sprint";
     durationSec: number;
+    tfResults: Array<{
+      question: ObjectiveQuestion;
+      chosen: number | null;
+      correct: boolean;
+    }>;
+    termResults: Array<{
+      question: ObjectiveQuestion;
+      chosen: number | null;
+      correct: boolean;
+    }>;
+    matchingResults: Array<{
+      question: ObjectiveQuestion;
+      chosen: number | null;
+      correct: boolean;
+    }>;
     readingResults: Array<{
       passage: ReadingPassage;
       answers: string[];
@@ -40,14 +63,20 @@ interface MockExamViewProps {
 interface ActivePaper {
   mode: "full" | "sprint";
   totalSec: number;
+  tf: ObjectiveQuestion[];
+  terms: ObjectiveQuestion[];
+  matching: ObjectiveQuestion[];
   readings: ReadingPassage[];
   clozes: ClozePassage[];
   writing?: WritingTask;
 }
 
 type ExamTab =
-  | { kind: "reading"; idx: number }
+  | { kind: "tf" }
   | { kind: "cloze"; idx: number }
+  | { kind: "terms" }
+  | { kind: "matching" }
+  | { kind: "reading"; idx: number }
   | { kind: "writing" };
 
 export function MockExamView({
@@ -56,8 +85,11 @@ export function MockExamView({
   onNavigate,
 }: MockExamViewProps) {
   const [paper, setPaper] = useState<ActivePaper | null>(null);
-  const [activeTab, setActiveTab] = useState<ExamTab>({ kind: "reading", idx: 0 });
+  const [activeTab, setActiveTab] = useState<ExamTab>({ kind: "tf" });
   const [secondsLeft, setSecondsLeft] = useState(0);
+  const [tfAnswers, setTfAnswers] = useState<Array<number | null>>([]);
+  const [termAnswers, setTermAnswers] = useState<Array<number | null>>([]);
+  const [matchingAnswers, setMatchingAnswers] = useState<Array<number | null>>([]);
   const [readingAnswers, setReadingAnswers] = useState<Array<Array<string | null>>>(
     []
   );
@@ -70,27 +102,32 @@ export function MockExamView({
   );
 
   const startExam = (mode: "full" | "sprint") => {
-    const pickedReadings = randomShuffle(READINGS).slice(0, 2);
-    const pickedClozes: ClozePassage[] = [];
-    if (mode === "full") {
-      pickedClozes.push(randomShuffle(CLOZES)[0]);
-    }
-    pickedClozes.push(randomShuffle(ZONGCE)[0]);
-    const pickedWriting =
-      mode === "full" ? randomShuffle(WRITINGS)[0] : undefined;
+    const isFull = mode === "full";
+    const pickedTf = randomShuffle(TF_QUESTIONS).slice(0, isFull ? 10 : 5);
+    const pickedCloze = randomShuffle(ALL_CLOZES).slice(0, 1);
+    const pickedTerms = randomShuffle(TERM_QUESTIONS).slice(0, isFull ? 10 : 5);
+    const pickedMatching = randomShuffle(MATCHING_QUESTIONS).slice(0, isFull ? 5 : 3);
+    const pickedReadings = randomShuffle(READINGS).slice(0, 1);
+    const pickedWriting = isFull ? randomShuffle(WRITINGS)[0] : undefined;
 
-    const totalSec = mode === "full" ? 45 * 60 : 25 * 60;
+    const totalSec = isFull ? 70 * 60 : 25 * 60;
     setPaper({
       mode,
       totalSec,
+      tf: pickedTf,
+      terms: pickedTerms,
+      matching: pickedMatching,
       readings: pickedReadings,
-      clozes: pickedClozes,
+      clozes: pickedCloze,
       writing: pickedWriting,
     });
-    setActiveTab({ kind: "reading", idx: 0 });
+    setActiveTab({ kind: "tf" });
     setSecondsLeft(totalSec);
+    setTfAnswers(pickedTf.map(() => null));
+    setTermAnswers(pickedTerms.map(() => null));
+    setMatchingAnswers(pickedMatching.map(() => null));
     setReadingAnswers(pickedReadings.map((r) => r.questions.map(() => null)));
-    setClozeFilled(pickedClozes.map((c) => c.answers.map(() => null)));
+    setClozeFilled(pickedCloze.map((c) => c.answers.map(() => null)));
     setClozeFocusBlank(null);
     setClozeSelWord(null);
     setWritingText(
@@ -102,6 +139,9 @@ export function MockExamView({
   const finishExam = useCallback(
     (force = false) => {
       if (!paper || submittedRecord) return;
+      const missingTf = tfAnswers.filter((v) => v === null).length;
+      const missingTerms = termAnswers.filter((v) => v === null).length;
+      const missingMatch = matchingAnswers.filter((v) => v === null).length;
       const missingR = readingAnswers.reduce(
         (acc, arr) => acc + arr.filter((v) => v === null).length,
         0
@@ -110,13 +150,30 @@ export function MockExamView({
         (acc, arr) => acc + arr.filter((v) => v === null).length,
         0
       );
-      if (!force && (missingR > 0 || missingC > 0)) {
+      const missingTotal =
+        missingTf + missingTerms + missingMatch + missingR + missingC;
+      if (!force && missingTotal > 0) {
         const ok = window.confirm(
-          `仍有 ${missingR} 道阅读题和 ${missingC} 个填空题未作答，确定提前交卷吗？`
+          `仍有 ${missingTotal} 个客观小题/空格未作答（判断${missingTf}·词${missingC}·术语${missingTerms}·搭配${missingMatch}·阅读${missingR}），确定提前交卷吗？`
         );
         if (!ok) return;
       }
 
+      const tfResults = paper.tf.map((q, i) => ({
+        question: q,
+        chosen: tfAnswers[i] ?? null,
+        correct: tfAnswers[i] === q.answer,
+      }));
+      const termResults = paper.terms.map((q, i) => ({
+        question: q,
+        chosen: termAnswers[i] ?? null,
+        correct: termAnswers[i] === q.answer,
+      }));
+      const matchingResults = paper.matching.map((q, i) => ({
+        question: q,
+        chosen: matchingAnswers[i] ?? null,
+        correct: matchingAnswers[i] === q.answer,
+      }));
       const readingResults = paper.readings.map((r, rIdx) => {
         const ans = (readingAnswers[rIdx] || []).map((v) => v || "");
         const score = r.questions.filter((q, qi) => ans[qi] === q.answer).length;
@@ -130,26 +187,37 @@ export function MockExamView({
         return { passage: c, filled, score };
       });
 
-      const objScore =
-        readingResults.reduce((a, b) => a + b.score, 0) +
-        clozeResults.reduce((a, b) => a + b.score, 0);
-      const objTotal =
-        readingResults.reduce((a, b) => a + b.passage.questions.length, 0) +
-        clozeResults.reduce((a, b) => a + b.passage.answers.length, 0);
+      const tfCorrect = tfResults.filter((x) => x.correct).length;
+      const termCorrect = termResults.filter((x) => x.correct).length;
+      const matchCorrect = matchingResults.filter((x) => x.correct).length;
+      const rCorrect = readingResults.reduce((a, b) => a + b.score, 0);
+      const cCorrect = clozeResults.reduce((a, b) => a + b.score, 0);
+
+      // Each objective item is worth 2 points (total 80 in 70-min full exam, 56 in sprint)
+      const objPoints =
+        (tfCorrect + termCorrect + matchCorrect + rCorrect + cCorrect) * 2;
+      const objTotalPoints =
+        (paper.tf.length +
+          paper.terms.length +
+          paper.matching.length +
+          readingResults.reduce((a, b) => a + b.passage.questions.length, 0) +
+          clozeResults.reduce((a, b) => a + b.passage.answers.length, 0)) *
+        2;
       const durationSec = Math.max(1, paper.totalSec - secondsLeft);
 
       const detailsParts = [
-        ...readingResults.map((x) => `P${x.passage.no}: ${x.score}/${x.passage.questions.length}`),
-        ...clozeResults.map(
-          (x) => `${x.passage.label || `Unit ${x.passage.no}`}: ${x.score}/${x.passage.answers.length}`
-        ),
+        `判断 ${tfCorrect}/${paper.tf.length}`,
+        `完型 ${cCorrect}/${clozeResults.reduce((a, b) => a + b.passage.answers.length, 0)}`,
+        `术语 ${termCorrect}/${paper.terms.length}`,
+        `搭配 ${matchCorrect}/${paper.matching.length}`,
+        `阅读 ${rCorrect}/${readingResults.reduce((a, b) => a + b.passage.questions.length, 0)}`,
       ];
 
       const record: MockExamRecord = {
         id: `mock-${Date.now()}`,
         mode: paper.mode,
-        score: objScore,
-        total: objTotal,
+        score: objPoints,
+        total: objTotalPoints,
         durationSec,
         completedAt: Date.now(),
         details: detailsParts.join(" · "),
@@ -158,6 +226,9 @@ export function MockExamView({
       onCompleteMock({
         mode: paper.mode,
         durationSec,
+        tfResults,
+        termResults,
+        matchingResults,
         readingResults,
         clozeResults,
         writingDraft:
@@ -170,11 +241,14 @@ export function MockExamView({
     },
     [
       clozeFilled,
+      matchingAnswers,
       onCompleteMock,
       paper,
       readingAnswers,
       secondsLeft,
       submittedRecord,
+      termAnswers,
+      tfAnswers,
       writingText,
     ]
   );
@@ -204,48 +278,50 @@ export function MockExamView({
     return paper.clozes.map((c) => seededShuffle(c.bank, c.no * 17 + 5));
   }, [paper]);
 
+  const letters = ["A", "B", "C", "D"];
+
   if (!paper) {
     const history = store.mockHistory || [];
     return (
       <section>
         <div className="hero">
           <div>
-            <div className="hero-eyebrow">Timed Simulation</div>
-            <h1>模拟考场 · 随机组卷实战</h1>
+            <div className="hero-eyebrow">Timed 6-Section Exam</div>
+            <h1>模拟考场 · 六大题型全真组卷</h1>
             <p className="hero-desc">
-              从完整题库随机抽取阅读理解、选词填空与作文真题组成仿真考卷。交卷后自动批改客观题、同步错题本并保存作文草稿。
+              完整对标《实用工程英语写作》70 分钟期末考纲：正误判断、完型填空、名词解释、句意搭配、阅读理解与写作。交卷自动批改客观题（80 分）并收集错题。
             </p>
           </div>
         </div>
 
         <div className="mock-preset-grid">
           <div className="quiz-card">
-            <span className="tag-badge">45 分钟全真套卷</span>
-            <h3 style={{ margin: "12px 0 6px" }}>期末全真模拟考试</h3>
+            <span className="tag-badge">70 分钟完整考纲套卷</span>
+            <h3 style={{ margin: "12px 0 6px" }}>70 分钟六大题型全真模拟</h3>
             <p className="hero-desc" style={{ marginBottom: 16 }}>
-              随机抽取 2 篇阅读理解（10 题）+ 1 单元教材填空 + 1 篇六级综测填空 + 1 道写作题。适合考前完整模拟时间分配。
+              正误判断 10 题 (20分) + 完型填空 1 篇 10 空 (20分) + 名词解释 10 题 (20分) + 句意搭配 5 题 (10分) + 阅读理解 1 篇 5 题 (10分) + 写作 1 题 (20分，提交对照范文)。
             </p>
             <button
               type="button"
               className="btn primary"
               onClick={() => startExam("full")}
             >
-              开始全真模拟（45:00） →
+              开始 70 分钟全真模拟 →
             </button>
           </div>
 
           <div className="quiz-card">
-            <span className="tag-badge">25 分钟高频冲刺</span>
-            <h3 style={{ margin: "12px 0 6px" }}>客观题快刷冲刺</h3>
+            <span className="tag-badge">25 分钟客观题快刷</span>
+            <h3 style={{ margin: "12px 0 6px" }}>客观五大题型高频冲刺</h3>
             <p className="hero-desc" style={{ marginBottom: 16 }}>
-              随机抽取 2 篇阅读理解（10 题）+ 1 篇六级综测选词填空（10 空），共 20 个客观得分点，快速检验阅读速度与选词准确率。
+              正误判断 5 题 + 名词解释 5 题 + 句意搭配 3 题 + 完型填空 1 篇 (10空) + 阅读理解 1 篇 (5题)，共 28 个得分点（56 分），快速查漏补缺。
             </p>
             <button
               type="button"
               className="btn"
               onClick={() => startExam("sprint")}
             >
-              开始客观题冲刺（25:00） →
+              开始 25 分钟客观冲刺 →
             </button>
           </div>
         </div>
@@ -260,12 +336,12 @@ export function MockExamView({
               {history.map((h) => (
                 <div key={h.id} className="vocab-row">
                   <div>
-                    <b>{h.mode === "full" ? "期末全真模拟" : "客观题快刷"}</b>
+                    <b>{h.mode === "full" ? "70 分钟全真模拟" : "25 分钟客观冲刺"}</b>
                     <div className="practice-meta">{h.details}</div>
                   </div>
                   <div className="tabular">
                     <b>
-                      {h.score}/{h.total}
+                      {h.score}/{h.total} 分
                     </b>{" "}
                     ({pct(h.score, h.total)}%)
                   </div>
@@ -285,43 +361,38 @@ export function MockExamView({
   }
 
   if (submittedRecord) {
+    const tfGot = paper.tf.filter((q, i) => tfAnswers[i] === q.answer).length;
+    const termGot = paper.terms.filter((q, i) => termAnswers[i] === q.answer).length;
+    const matchGot = paper.matching.filter((q, i) => matchingAnswers[i] === q.answer).length;
+
     return (
       <section>
         <div className="quiz-card">
           <div className="hero-eyebrow">Exam Report</div>
           <h1 style={{ margin: "0 0 8px" }}>
-            模考成绩：{submittedRecord.score} / {submittedRecord.total}（
+            客观题得分：{submittedRecord.score} / {submittedRecord.total} 分（
             {pct(submittedRecord.score, submittedRecord.total)}%）
           </h1>
           <p className="hero-desc" style={{ marginBottom: 16 }}>
             用时 {formatDuration(submittedRecord.durationSec)} · 错题已自动收录至错题本
-            {paper.writing && writingText.trim()
-              ? " · 写作草稿已同步保存"
-              : ""}
-            。
+            {paper.writing ? " · 写作题可点击下方按钮对照参考范文与译文" : ""}。
           </p>
 
           <div className="bank-summary-grid">
-            {paper.readings.map((r, rIdx) => {
-              const got = r.questions.filter(
-                (q, qi) => readingAnswers[rIdx][qi] === q.answer
-              ).length;
-              return (
-                <div key={r.no} className="summary-tile">
-                  <div className="summary-tile-label">阅读 {r.title}</div>
-                  <div className="summary-tile-val tabular">
-                    {got} / {r.questions.length}
-                  </div>
-                  <button
-                    type="button"
-                    className="btn small ghost"
-                    onClick={() => onNavigate(`#/read/${r.no}`)}
-                  >
-                    精读复盘 →
-                  </button>
-                </div>
-              );
-            })}
+            <div className="summary-tile">
+              <div className="summary-tile-label">正误判断</div>
+              <div className="summary-tile-val tabular">
+                {tfGot * 2} / {paper.tf.length * 2} 分
+              </div>
+              <button
+                type="button"
+                className="btn small ghost"
+                onClick={() => onNavigate("#/drill/tf")}
+              >
+                去专项复习 →
+              </button>
+            </div>
+
             {paper.clozes.map((c, cIdx) => {
               const got = c.answers.filter(
                 (a, i) =>
@@ -330,10 +401,10 @@ export function MockExamView({
               return (
                 <div key={c.no} className="summary-tile">
                   <div className="summary-tile-label">
-                    {c.label || `Unit ${c.no}`}
+                    完型 · {c.cn || c.title}
                   </div>
                   <div className="summary-tile-val tabular">
-                    {got} / {c.answers.length}
+                    {got * 2} / {c.answers.length * 2} 分
                   </div>
                   <button
                     type="button"
@@ -345,18 +416,68 @@ export function MockExamView({
                 </div>
               );
             })}
+
+            <div className="summary-tile">
+              <div className="summary-tile-label">名词解释</div>
+              <div className="summary-tile-val tabular">
+                {termGot * 2} / {paper.terms.length * 2} 分
+              </div>
+              <button
+                type="button"
+                className="btn small ghost"
+                onClick={() => onNavigate("#/drill/terms")}
+              >
+                去专项复习 →
+              </button>
+            </div>
+
+            <div className="summary-tile">
+              <div className="summary-tile-label">句意搭配</div>
+              <div className="summary-tile-val tabular">
+                {matchGot * 2} / {paper.matching.length * 2} 分
+              </div>
+              <button
+                type="button"
+                className="btn small ghost"
+                onClick={() => onNavigate("#/drill/matching")}
+              >
+                去专项复习 →
+              </button>
+            </div>
+
+            {paper.readings.map((r, rIdx) => {
+              const got = r.questions.filter(
+                (q, qi) => readingAnswers[rIdx][qi] === q.answer
+              ).length;
+              return (
+                <div key={r.no} className="summary-tile">
+                  <div className="summary-tile-label">阅读 · {r.title}</div>
+                  <div className="summary-tile-val tabular">
+                    {got * 2} / {r.questions.length * 2} 分
+                  </div>
+                  <button
+                    type="button"
+                    className="btn small ghost"
+                    onClick={() => onNavigate(`#/read/${r.no}`)}
+                  >
+                    精读复盘 →
+                  </button>
+                </div>
+              );
+            })}
+
             {paper.writing && (
               <div className="summary-tile">
-                <div className="summary-tile-label">{paper.writing.label}</div>
+                <div className="summary-tile-label">写作 · {paper.writing.cnTitle}</div>
                 <div className="summary-tile-val tabular">
-                  {countEnglishWords(writingText)} 词
+                  {countEnglishWords(writingText)} 词（自评 20 分）
                 </div>
                 <button
                   type="button"
                   className="btn small ghost"
                   onClick={() => onNavigate(`#/writing/${paper.writing!.id}`)}
                 >
-                  对照范文 →
+                  对照范文与译文 →
                 </button>
               </div>
             )}
@@ -390,27 +511,73 @@ export function MockExamView({
     );
   }
 
+  const renderObjectiveSection = (
+    items: ObjectiveQuestion[],
+    chosenList: Array<number | null>,
+    setChosenList: React.Dispatch<React.SetStateAction<Array<number | null>>>,
+    title: string
+  ) => (
+    <div className="obj-list">
+      <div className="quiz-card">
+        <div className="quiz-head">
+          <h2>{title}</h2>
+          <span className="score-chip tabular">
+            已答 {chosenList.filter((v) => v !== null).length} / {items.length}（每题 2 分）
+          </span>
+        </div>
+      </div>
+      {items.map((q, qi) => (
+        <div key={q.id} className="quiz-card obj-card">
+          <div className="obj-head">
+            <div className="pcard-index">
+              <span className="pcard-num tabular">
+                {String(qi + 1).padStart(2, "0")}
+              </span>
+              <span className="tag-badge">
+                Unit {q.unitNumber} · {q.topic}
+              </span>
+            </div>
+          </div>
+          <div className="obj-prompt">{q.prompt}</div>
+          <div
+            className={`q-opts${
+              q.mode === "tf" ? " obj-opts-two" : " obj-opts-grid"
+            }`}
+          >
+            {q.options.map((opt, oi) => (
+              <button
+                key={oi}
+                type="button"
+                className={`opt${chosenList[qi] === oi ? " selected" : ""}`}
+                onClick={() =>
+                  setChosenList((prev) =>
+                    prev.map((v, idx) => (idx === qi ? oi : v))
+                  )
+                }
+              >
+                <span className="opt-k">{letters[oi] || oi + 1}</span>
+                <span>{opt}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+
   return (
     <section>
       <div className="mock-bar">
         <div className="filter-pills">
-          {paper.readings.map((r, rIdx) => {
-            const done = readingAnswers[rIdx].filter(Boolean).length;
-            const active =
-              activeTab.kind === "reading" && activeTab.idx === rIdx;
-            return (
-              <button
-                key={`tr-${r.no}`}
-                type="button"
-                className={`fpill tabular${active ? " active" : ""}`}
-                onClick={() => setActiveTab({ kind: "reading", idx: rIdx })}
-              >
-                阅读 {rIdx + 1} ({done}/{r.questions.length})
-              </button>
-            );
-          })}
+          <button
+            type="button"
+            className={`fpill tabular${activeTab.kind === "tf" ? " active" : ""}`}
+            onClick={() => setActiveTab({ kind: "tf" })}
+          >
+            正误判断 ({tfAnswers.filter((v) => v !== null).length}/{paper.tf.length})
+          </button>
           {paper.clozes.map((c, cIdx) => {
-            const done = clozeFilled[cIdx].filter(Boolean).length;
+            const done = (clozeFilled[cIdx] || []).filter(Boolean).length;
             const active = activeTab.kind === "cloze" && activeTab.idx === cIdx;
             return (
               <button
@@ -423,16 +590,42 @@ export function MockExamView({
                   setClozeSelWord(null);
                 }}
               >
-                {c.label || `Unit ${c.no}`} ({done}/{c.answers.length})
+                完型填空 ({done}/{c.answers.length})
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            className={`fpill tabular${activeTab.kind === "terms" ? " active" : ""}`}
+            onClick={() => setActiveTab({ kind: "terms" })}
+          >
+            名词解释 ({termAnswers.filter((v) => v !== null).length}/{paper.terms.length})
+          </button>
+          <button
+            type="button"
+            className={`fpill tabular${activeTab.kind === "matching" ? " active" : ""}`}
+            onClick={() => setActiveTab({ kind: "matching" })}
+          >
+            句意搭配 ({matchingAnswers.filter((v) => v !== null).length}/{paper.matching.length})
+          </button>
+          {paper.readings.map((r, rIdx) => {
+            const done = (readingAnswers[rIdx] || []).filter(Boolean).length;
+            const active = activeTab.kind === "reading" && activeTab.idx === rIdx;
+            return (
+              <button
+                key={`tr-${r.no}`}
+                type="button"
+                className={`fpill tabular${active ? " active" : ""}`}
+                onClick={() => setActiveTab({ kind: "reading", idx: rIdx })}
+              >
+                阅读理解 ({done}/{r.questions.length})
               </button>
             );
           })}
           {paper.writing && (
             <button
               type="button"
-              className={`fpill tabular${
-                activeTab.kind === "writing" ? " active" : ""
-              }`}
+              className={`fpill tabular${activeTab.kind === "writing" ? " active" : ""}`}
               onClick={() => setActiveTab({ kind: "writing" })}
             >
               写作 ({countEnglishWords(writingText)} 词)
@@ -468,6 +661,30 @@ export function MockExamView({
         </div>
       </div>
 
+      {activeTab.kind === "tf" &&
+        renderObjectiveSection(
+          paper.tf,
+          tfAnswers,
+          setTfAnswers,
+          "第一部分 · 正误判断 (True / False)"
+        )}
+
+      {activeTab.kind === "terms" &&
+        renderObjectiveSection(
+          paper.terms,
+          termAnswers,
+          setTermAnswers,
+          "第三部分 · 名词解释 (Term Definition)"
+        )}
+
+      {activeTab.kind === "matching" &&
+        renderObjectiveSection(
+          paper.matching,
+          matchingAnswers,
+          setMatchingAnswers,
+          "第四部分 · 句意搭配 (Sentence Matching)"
+        )}
+
       {activeTab.kind === "reading" && (() => {
         const rIdx = activeTab.idx;
         const r = paper.readings[rIdx];
@@ -476,7 +693,7 @@ export function MockExamView({
             <article className="passage-card">
               <div className="card-toolbar">
                 <span className="tag-badge">
-                  第 {rIdx + 1} 篇 · {r.title}
+                  第 {r.no} 篇 · {r.title}
                 </span>
               </div>
               <div className="passage-body">
@@ -490,7 +707,7 @@ export function MockExamView({
             </article>
             <div className="quiz-card">
               <div className="quiz-head">
-                <h2>Questions</h2>
+                <h2>第五部分 · 阅读理解 Questions</h2>
               </div>
               {r.questions.map((q, qi) => (
                 <div key={q.n} className="q-block">
@@ -539,7 +756,7 @@ export function MockExamView({
             <div className="bank-panel">
               <div className="bank-head">
                 <span className="bank-title">
-                  {c.label || c.title} 词库
+                  第二部分 · {c.cn || c.title} 词库
                 </span>
                 <span className="bank-progress tabular">
                   已填 {curFilled.filter(Boolean).length} / {c.answers.length}
@@ -669,7 +886,7 @@ export function MockExamView({
           <div className="quiz-card">
             <div className="quiz-head">
               <h2>
-                {paper.writing.label} · {paper.writing.cnTitle}
+                第六部分 · {paper.writing.label} · {paper.writing.cnTitle}
               </h2>
               {paper.writing.minWords && paper.writing.maxWords && (
                 <span className="tag-badge tabular">

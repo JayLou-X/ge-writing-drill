@@ -13,7 +13,7 @@ interface VocabViewProps {
   onToast: (msg: string) => void;
 }
 
-type VocabFilter = "all" | "cloze" | "writing" | "todo" | "mastered";
+type VocabFilter = "all" | "cloze" | "term" | "writing" | "todo" | "mastered";
 type VocabMode = "flashcard" | "list";
 
 export function VocabView({
@@ -43,6 +43,7 @@ export function VocabView({
     const q = query.trim().toLowerCase();
     const matched = baseDeck.filter((c) => {
       if (filter === "cloze" && c.category !== "cloze") return false;
+      if (filter === "term" && c.category !== "term") return false;
       if (filter === "writing" && c.category !== "writing") return false;
       if (filter === "mastered" && !masteredSet.has(c.id)) return false;
       if (filter === "todo" && masteredSet.has(c.id)) return false;
@@ -123,9 +124,9 @@ export function VocabView({
       <div className="hero">
         <div>
           <div className="hero-eyebrow">Vocabulary & Collocations</div>
-          <h1>词汇闪卡 · 教材高频词与写作表达</h1>
+          <h1>词汇闪卡 · 填空词库与公文术语</h1>
           <p className="hero-desc">
-            汇总教材 5 个核心单元词库及 7 篇作文范文精选表达（共 {baseDeck.length} 词条）。支持翻卡记忆、例句回溯、自测遮盖与离线朗读。
+            汇总 16 篇选词填空核心词汇（含音标）、52 项公文术语定义及作文精选表达（共 {baseDeck.length} 词条）。支持翻卡记忆、例句回溯、自测遮盖与离线朗读。
           </p>
         </div>
 
@@ -173,7 +174,11 @@ export function VocabView({
               { id: "all", label: `全部 (${baseDeck.length})` },
               {
                 id: "cloze",
-                label: `教材填空词 (${baseDeck.filter((c) => c.category === "cloze").length})`,
+                label: `选词填空词 (${baseDeck.filter((c) => c.category === "cloze").length})`,
+              },
+              {
+                id: "term",
+                label: `公文术语 (${baseDeck.filter((c) => c.category === "term").length})`,
               },
               {
                 id: "writing",
@@ -245,7 +250,11 @@ export function VocabView({
           >
             <div className="flashcard-top">
               <span className="tag-badge">
-                {currentCard.category === "cloze" ? "教材核心词" : "作文表达"}
+                {currentCard.category === "cloze"
+                  ? "选词填空词"
+                  : currentCard.category === "term"
+                  ? "公文术语"
+                  : "作文表达"}
               </span>
               {speechAvailable && (
                 <button
@@ -263,8 +272,11 @@ export function VocabView({
             </div>
 
             <div className="flashcard-term">{currentCard.term}</div>
-            {currentCard.pos && (
-              <div className="flashcard-pos">{currentCard.pos}</div>
+            {(currentCard.phonetic || currentCard.pos) && (
+              <div className="flashcard-pos">
+                {currentCard.phonetic ? `/${currentCard.phonetic}/` : ""}{" "}
+                {currentCard.pos || ""}
+              </div>
             )}
 
             {!flipped ? (
@@ -351,6 +363,9 @@ export function VocabView({
                     <span className={`vocab-term${maskEn ? " masked" : ""}`}>
                       {c.term}
                     </span>
+                    {c.phonetic && (
+                      <span className="chip-pos">/{c.phonetic}/</span>
+                    )}
                     {c.pos && <span className="chip-pos">{c.pos}</span>}
                   </div>
                   <div className={`vocab-mean-col${maskCn ? " masked" : ""}`}>

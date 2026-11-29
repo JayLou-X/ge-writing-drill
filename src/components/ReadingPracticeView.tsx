@@ -55,6 +55,8 @@ export function ReadingPracticeView({
   const [expanded, setExpanded] = useState(false);
   const [highlightMode, setHighlightMode] = useState(false);
   const [showParaNums, setShowParaNums] = useState(true);
+  const [showZh, setShowZh] = useState(false);
+  const [activeEvidenceIdx, setActiveEvidenceIdx] = useState<number | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const [pendingRange, setPendingRange] = useState<TextHighlightRange | null>(null);
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -68,6 +70,8 @@ export function ReadingPracticeView({
     setSubmitted(false);
     setShowHint(false);
     setExpanded(false);
+    setShowZh(false);
+    setActiveEvidenceIdx(null);
     setPendingRange(null);
     setElapsedSec(0);
     setTimerRunning(true);
@@ -235,7 +239,40 @@ export function ReadingPracticeView({
 
   const sortedHighlights = useMemo(() => mergeRanges(highlights), [highlights]);
 
+  const evidenceRange = useMemo<TextHighlightRange | null>(() => {
+    if (activeEvidenceIdx === null) return null;
+    const quote = passage.questions[activeEvidenceIdx]?.evidenceQuote?.trim();
+    if (!quote) return null;
+    const lowerText = passage.text.toLowerCase();
+    const direct = lowerText.indexOf(quote.toLowerCase());
+    if (direct >= 0) {
+      return { start: direct, end: direct + quote.length };
+    }
+    const escaped = quote.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+    const m = new RegExp(escaped, "i").exec(passage.text);
+    if (m) {
+      return { start: m.index, end: m.index + m[0].length };
+    }
+    return null;
+  }, [activeEvidenceIdx, passage.questions, passage.text]);
+
+  const handleLocateEvidence = (qi: number) => {
+    setActiveEvidenceIdx((prev) => (prev === qi ? null : qi));
+    window.setTimeout(() => {
+      const el = document.querySelector(".passage-evidence");
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 50);
+  };
+
   const renderParagraphText = (pStart: number, pEnd: number, pText: string) => {
+    const localEv =
+      evidenceRange && evidenceRange.end > pStart && evidenceRange.start < pEnd
+        ? {
+            start: Math.max(evidenceRange.start, pStart) - pStart,
+            end: Math.min(evidenceRange.end, pEnd) - pStart,
+          }
+        : null;
+
     const localRanges = sortedHighlights
       .map((r, globalIdx) => ({
         start: Math.max(r.start, pStart) - pStart,
@@ -244,34 +281,55 @@ export function ReadingPracticeView({
       }))
       .filter((r) => r.end > r.start);
 
-    if (localRanges.length === 0) return pText;
+    if (localRanges.length === 0 && !localEv) return pText;
 
-    const nodes: Array<{ text: string; hlIndex: number | null }> = [];
-    let cursor = 0;
+    // Render evidence range cleanly when no user highlight overlaps; otherwise show evidence outside user highlights
+    const boundaries = new Set<number>([0, pText.length]);
     for (const r of localRanges) {
-      if (r.start > cursor) {
-        nodes.push({ text: pText.slice(cursor, r.start), hlIndex: null });
+      boundaries.add(r.start);
+      boundaries.add(r.end);
+    }
+    if (localEv) {
+      boundaries.add(localEv.start);
+      boundaries.add(localEv.end);
+    }
+    const pts = Array.from(boundaries).sort((a, b) => a - b);
+    const segments: Array<{ text: string; hlIndex: number | null; isEv: boolean }> = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      if (b <= a) continue;
+      const hl = localRanges.find((r) => a >= r.start && b <= r.end);
+      const isEv = Boolean(localEv && a >= localEv.start && b <= localEv.end);
+      segments.push({
+        text: pText.slice(a, b),
+        hlIndex: hl ? hl.globalIdx : null,
+        isEv,
+      });
+    }
+
+    return segments.map((seg, i) => {
+      if (seg.isEv) {
+        return (
+          <mark key={i} className="passage-evidence" title="题干定位原文依据">
+            {seg.text}
+          </mark>
+        );
       }
-      nodes.push({ text: pText.slice(r.start, r.end), hlIndex: r.globalIdx });
-      cursor = r.end;
-    }
-    if (cursor < pText.length) {
-      nodes.push({ text: pText.slice(cursor), hlIndex: null });
-    }
-    return nodes.map((seg, i) =>
-      seg.hlIndex === null ? (
-        <Fragment key={i}>{seg.text}</Fragment>
-      ) : (
-        <mark
-          key={i}
-          className="passage-hl"
-          title="点击移除此高亮"
-          onClick={() => removeHighlightAt(seg.hlIndex!)}
-        >
-          {seg.text}
-        </mark>
-      )
-    );
+      if (seg.hlIndex !== null) {
+        return (
+          <mark
+            key={i}
+            className="passage-hl"
+            title="点击移除此高亮"
+            onClick={() => removeHighlightAt(seg.hlIndex!)}
+          >
+            {seg.text}
+          </mark>
+        );
+      }
+      return <Fragment key={i}>{seg.text}</Fragment>;
+    });
   };
 
   const words = countWords(passage.text);
@@ -366,6 +424,16 @@ export function ReadingPracticeView({
               >
                 段落号
               </button>
+              {passage.zhPassage && (
+                <button
+                  type="button"
+                  className={`icon-btn${showZh ? " active" : ""}`}
+                  onClick={() => setShowZh((v) => !v)}
+                  title="切换中文参考译文"
+                >
+                  对照译文
+                </button>
+              )}
               <button
                 type="button"
                 className={`icon-btn${highlightMode ? " active" : ""}`}
@@ -439,18 +507,27 @@ export function ReadingPracticeView({
             onMouseUp={handleTextSelection}
             onTouchEnd={handleTextSelection}
           >
-            {paragraphs.map((p) => (
-              <div key={p.index} className="para-row">
-                {showParaNums && (
-                  <span className="para-tag tabular" aria-hidden="true">
-                    P{p.index + 1}
-                  </span>
-                )}
-                <p className="para-text" data-p-start={p.start}>
-                  {renderParagraphText(p.start, p.end, p.text)}
-                </p>
-              </div>
-            ))}
+            {paragraphs.map((p) => {
+              const zhParas = passage.zhPassage
+                ? passage.zhPassage.split("\n\n")
+                : [];
+              const zhPara = zhParas[p.index];
+              return (
+                <div key={p.index} className="para-row-wrap">
+                  <div className="para-row">
+                    {showParaNums && (
+                      <span className="para-tag tabular" aria-hidden="true">
+                        P{p.index + 1}
+                      </span>
+                    )}
+                    <p className="para-text" data-p-start={p.start}>
+                      {renderParagraphText(p.start, p.end, p.text)}
+                    </p>
+                  </div>
+                  {showZh && zhPara && <p className="para-zh">{zhPara}</p>}
+                </div>
+              );
+            })}
           </div>
         </article>
 
@@ -502,7 +579,12 @@ export function ReadingPracticeView({
                 <div key={q.n} className="q-block" data-qwrap={qi}>
                   <div className="q-stem">
                     <span className="q-no tabular">{q.n}</span>
-                    <span>{q.stem}</span>
+                    <span>
+                      {q.stem}
+                      {showZh && q.zhStem && (
+                        <span className="q-stem-zh">{q.zhStem}</span>
+                      )}
+                    </span>
                   </div>
                   <div className="q-opts">
                     {q.options.map((o) => {
@@ -529,11 +611,39 @@ export function ReadingPracticeView({
                           }}
                         >
                           <span className="opt-k">{o.k}</span>
-                          <span>{o.text}</span>
+                          <span>
+                            {o.text}
+                            {showZh && o.zh && (
+                              <span className="opt-zh"> · {o.zh}</span>
+                            )}
+                          </span>
                         </button>
                       );
                     })}
                   </div>
+                  {submitted && (q.explanation || q.evidenceQuote) && (
+                    <div className="obj-explain">
+                      <div className="ev-head">
+                        <span>
+                          <b>答案 {q.answer} 解析：</b>
+                          {q.explanation}
+                        </span>
+                        {q.evidenceQuote && (
+                          <button
+                            type="button"
+                            className={`btn small${
+                              activeEvidenceIdx === qi ? " active-toggle" : ""
+                            }`}
+                            onClick={() => handleLocateEvidence(qi)}
+                          >
+                            {activeEvidenceIdx === qi
+                              ? "取消原文定位"
+                              : "定位原文证据"}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}

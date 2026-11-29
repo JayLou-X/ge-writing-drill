@@ -49,6 +49,7 @@ export function ClozePracticeView({
   const [selectedWord, setSelectedWord] = useState<string | null>(null);
   const [focusedBlank, setFocusedBlank] = useState<number | null>(null);
   const [showMean, setShowMean] = useState(false);
+  const [showZh, setShowZh] = useState(false);
   const [speakOnTap, setSpeakOnTap] = useState(false);
   const [showHint, setShowHint] = useState(false);
 
@@ -61,6 +62,7 @@ export function ClozePracticeView({
     setSelectedWord(null);
     setFocusedBlank(null);
     setShowMean(false);
+    setShowZh(false);
     setShowHint(false);
   }, [passage.no, passage.answers.length, passage.bank]);
 
@@ -313,7 +315,16 @@ export function ClozePracticeView({
                   className={`btn small${showMean ? " active-toggle" : ""}`}
                   onClick={() => setShowMean((v) => !v)}
                 >
-                  {showMean ? "隐藏词性与释义" : "显示词性与释义"}
+                  {showMean ? "隐藏音标与释义" : "显示音标与释义"}
+                </button>
+              )}
+              {passage.zhPassage && (
+                <button
+                  type="button"
+                  className={`btn small${showZh ? " active-toggle" : ""}`}
+                  onClick={() => setShowZh((v) => !v)}
+                >
+                  {showZh ? "隐藏参考译文" : "参考译文"}
                 </button>
               )}
             </div>
@@ -342,6 +353,9 @@ export function ClozePracticeView({
                   <span>{b.word}</span>
                   {usedTimes > 0 && (
                     <span className="chip-use tabular">×{usedTimes}</span>
+                  )}
+                  {showMean && b.phonetic && (
+                    <span className="chip-pos">/{b.phonetic}/</span>
                   )}
                   {showMean && b.pos && <span className="chip-pos">{b.pos}</span>}
                   {showMean && b.meaning && (
@@ -456,6 +470,15 @@ export function ClozePracticeView({
                   下{isZc ? "一篇" : "单元"} →
                 </button>
               )}
+            </div>
+          )}
+
+          {showZh && passage.zhPassage && (
+            <div className="zh-panel">
+              <div className="zh-panel-title">参考译文</div>
+              {passage.zhPassage.split("\n\n").map((zp, i) => (
+                <p key={i}>{zp}</p>
+              ))}
             </div>
           )}
 

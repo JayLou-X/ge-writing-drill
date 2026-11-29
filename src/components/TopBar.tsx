@@ -4,6 +4,7 @@ import {
   BankIcon,
   BookIcon,
   BrandEmblem,
+  CheckCircleIcon,
   ClozeIcon,
   LayersIcon,
   PenToolIcon,
@@ -13,7 +14,9 @@ import {
 interface TopBarProps {
   route: RouteState;
   store: StudyStore;
+  totalReading: number;
   totalCloze: number;
+  totalObjective: number;
   theme: ThemeMode;
   onThemeChange: (theme: ThemeMode) => void;
   onNavigate: (hash: string) => void;
@@ -28,16 +31,20 @@ const THEMES: Array<{ id: ThemeMode; label: string }> = [
 export function TopBar({
   route,
   store,
+  totalReading,
   totalCloze,
+  totalObjective,
   theme,
   onThemeChange,
   onNavigate,
 }: TopBarProps) {
   const doneReading = Object.keys(store.reading).length;
   const doneCloze = Object.keys(store.cloze).length;
+  const doneObjective = Object.keys(store.objective || {}).length;
   const wrongCount = store.wrong.length;
 
   const isReading = route.view === "reading-list" || route.view === "reading";
+  const isObjective = route.view === "objective";
   const isCloze = route.view === "cloze-list" || route.view === "cloze";
   const isWriting = route.view === "writing-list" || route.view === "writing";
   const isVocab = route.view === "vocab";
@@ -66,6 +73,14 @@ export function TopBar({
         <nav className="tabs" aria-label="主导航">
           <button
             type="button"
+            className={`tab${isObjective ? " active" : ""}`}
+            onClick={() => onNavigate("#/drill/tf")}
+          >
+            <CheckCircleIcon width={15} height={15} />
+            <span>公文客观题</span>
+          </button>
+          <button
+            type="button"
             className={`tab${isReading ? " active" : ""}`}
             onClick={() => onNavigate("#/")}
           >
@@ -78,7 +93,7 @@ export function TopBar({
             onClick={() => onNavigate("#/cloze")}
           >
             <ClozeIcon />
-            <span>选词填空</span>
+            <span>完型填空</span>
           </button>
           <button
             type="button"
@@ -128,7 +143,10 @@ export function TopBar({
         <div className="top-right">
           <div className="top-stats">
             <span className="stat-pill tabular">
-              阅读 <b>{doneReading}/12</b>
+              客观 <b>{doneObjective}/{totalObjective}</b>
+            </span>
+            <span className="stat-pill tabular">
+              阅读 <b>{doneReading}/{totalReading}</b>
             </span>
             <span className="stat-pill tabular">
               填空 <b>{doneCloze}/{totalCloze}</b>

@@ -1,6 +1,7 @@
 import type {
   ClozePassage,
   MockExamRecord,
+  ObjectiveRecord,
   QuestionBankData,
   StudyStore,
   TextHighlightRange,
@@ -17,6 +18,7 @@ export const HIGHLIGHT_KEY = "eng-writing-highlights-v1";
 const EMPTY_STORE: StudyStore = {
   reading: {},
   cloze: {},
+  objective: {},
   wrong: [],
   bookmarks: [],
   drafts: {},
@@ -27,7 +29,7 @@ const EMPTY_STORE: StudyStore = {
 export function parseStudyStore(raw: unknown): StudyStore | null {
   if (!raw || typeof raw !== "object") return null;
   const obj = raw as Record<string, unknown>;
-  if (!("reading" in obj) && !("cloze" in obj) && !("wrong" in obj)) {
+  if (!("reading" in obj) && !("cloze" in obj) && !("wrong" in obj) && !("objective" in obj)) {
     return null;
   }
   const reading =
@@ -37,6 +39,10 @@ export function parseStudyStore(raw: unknown): StudyStore | null {
   const cloze =
     obj.cloze && typeof obj.cloze === "object" && !Array.isArray(obj.cloze)
       ? (obj.cloze as StudyStore["cloze"])
+      : {};
+  const objective =
+    obj.objective && typeof obj.objective === "object" && !Array.isArray(obj.objective)
+      ? (obj.objective as Record<string, ObjectiveRecord>)
       : {};
   const wrong = Array.isArray(obj.wrong) ? (obj.wrong as StudyStore["wrong"]) : [];
   const bookmarks = Array.isArray(obj.bookmarks)
@@ -56,6 +62,7 @@ export function parseStudyStore(raw: unknown): StudyStore | null {
   return {
     reading,
     cloze,
+    objective,
     wrong,
     bookmarks,
     drafts,
@@ -86,6 +93,7 @@ export function loadStore(): StudyStore {
     ...EMPTY_STORE,
     reading: {},
     cloze: {},
+    objective: {},
     wrong: [],
     bookmarks: [],
     drafts: {},
@@ -296,27 +304,39 @@ export function buildQuestionBankMarkdown(data: QuestionBankData): string {
     (acc, w) => acc + w.samples.length,
     0
   );
+  const tfList = data.tf || [];
+  const termList = data.terms || [];
+  const matchingList = data.matching || [];
 
   const lines: string[] = [];
   lines.push("# 通用工程英语写作 · 完整题库\n");
   lines.push("## 题库概览\n");
+  lines.push(`- **正误判断**：**${tfList.length} 题**（复习手册核心考点）`);
+  lines.push(`- **名词解释**：**${termList.length} 题**（公文要素英文定义配对）`);
+  lines.push(`- **句意搭配**：**${matchingList.length} 题**（英文公文片段归属判断）`);
   lines.push(
-    `- **阅读理解**：${data.readings.length} 篇 × 5 题 = **${totalRq} 题**（含自然段落划分）`
+    `- **阅读理解**：${data.readings.length} 篇 × 5 题 = **${totalRq} 题**（含中文译文与原文证据定位）`
   );
   lines.push(
-    `- **教材核心单元选词填空**：${data.clozes.length} 单元 = **${totalCb} 空**`
+    `- **公文选词填空**：${data.clozes.length} 单元 = **${totalCb} 空**（带音标与中文释义）`
   );
   lines.push(
-    `- **综测 · 六级选词填空**：${data.zongce.length} 篇 = **${totalZb} 空**`
+    `- **综训选词填空**：${data.zongce.length} 篇 = **${totalZb} 空**（带音标、词义与参考译文）`
   );
   lines.push(
     `- **作文训练与参考范文**：${(data.writings || []).length} 题 · **${totalWs} 篇范文**\n`
   );
 
-  lines.push("## 一、阅读理解（12 篇 · 60 题）\n");
+  lines.push(`## 一、阅读理解（${data.readings.length} 篇 · ${totalRq} 题）\n`);
   for (const r of data.readings) {
-    lines.push(`### ${r.title}（5 题 · ${countWords(r.text)} 词）\n`);
+    lines.push(`### ${String(r.no).padStart(2, "0")} · ${r.title}（${r.questions.length} 题 · ${countWords(r.text)} 词）\n`);
     lines.push(r.text.trim() + "\n");
+    if (r.zhPassage) {
+      lines.push("<details>");
+      lines.push("<summary>全文中文译文</summary>\n");
+      lines.push(r.zhPassage.trim() + "\n");
+      lines.push("</details>\n");
+    }
     for (const q of r.questions) {
       lines.push(`**${q.n}. ${q.stem}**\n`);
       for (const opt of q.options) {
@@ -325,15 +345,18 @@ export function buildQuestionBankMarkdown(data: QuestionBankData): string {
       lines.push("");
     }
     const ansSummary = r.questions
-      .map((q) => `Q${q.n}: **${q.answer}**`)
-      .join(" ｜ ");
+      .map(
+        (q) =>
+          `- **Q${q.n}: ${q.answer}**${q.explanation ? ` — ${q.explanation}` : ""}${q.evidenceQuote ? `（原文：\`${q.evidenceQuote}\`）` : ""}`
+      )
+      .join("\n");
     lines.push("<details>");
-    lines.push("<summary>参考答案</summary>\n");
+    lines.push("<summary>参考答案与原文依据</summary>\n");
     lines.push(ansSummary + "\n");
     lines.push("</details>\n");
   }
 
-  lines.push("## 二、教材选词填空（5 单元 · 49 空）\n");
+  lines.push(`## 二、公文选词填空（${data.clozes.length} 单元 · ${totalCb} 空）\n`);
   for (const c of data.clozes) {
     const cn = c.cn ? ` · ${c.cn}` : "";
     lines.push(`### ${c.title}${cn}（${c.answers.length} 空）\n`);
@@ -343,10 +366,10 @@ export function buildQuestionBankMarkdown(data: QuestionBankData): string {
       lines.push("> 提示：本单元有一个单词需要重复使用。\n");
     }
     lines.push("#### 词库（Word Bank）\n");
-    lines.push("| 单词 | 词性 | 释义 |");
+    lines.push("| 单词 | 音标 | 释义 |");
     lines.push("| --- | --- | --- |");
     for (const b of c.bank) {
-      lines.push(`| \`${b.word}\` | ${b.pos || ""} | ${b.meaning || ""} |`);
+      lines.push(`| \`${b.word}\` | ${b.phonetic ? `/${b.phonetic}/` : b.pos || ""} | ${b.meaning || ""} |`);
     }
     lines.push("");
     lines.push("#### 正文\n");
@@ -359,16 +382,16 @@ export function buildQuestionBankMarkdown(data: QuestionBankData): string {
     lines.push("</details>\n");
   }
 
-  lines.push("## 三、综测 · 六级选词填空（6 篇 · 60 空）\n");
+  lines.push(`## 三、综训选词填空（${data.zongce.length} 篇 · ${totalZb} 空）\n`);
   const sortedZc = [...data.zongce].sort(
     (a, b) => (a.seq || 0) - (b.seq || 0)
   );
   for (const z of sortedZc) {
     lines.push(
-      `### ${z.label || z.title}（${z.bank.length} 选 ${z.answers.length}）\n`
+      `### ${z.label || z.title} · ${z.cn || z.title}（${z.bank.length} 选 ${z.answers.length}）\n`
     );
     lines.push(
-      `**词库**：${z.bank.map((b) => `\`${b.word}\``).join("、")}\n`
+      `**词库**：${z.bank.map((b) => `\`${b.word}\`${b.meaning ? `（${b.meaning}）` : ""}`).join("、")}\n`
     );
     lines.push("#### 正文\n");
     const paras = numberBlanks(z.text)
@@ -385,7 +408,7 @@ export function buildQuestionBankMarkdown(data: QuestionBankData): string {
     lines.push("</details>\n");
   }
 
-  lines.push("## 四、作文训练与参考范文（7 题 · 8 篇范文）\n");
+  lines.push(`## 四、作文训练与参考范文（${(data.writings || []).length} 题 · ${totalWs} 篇范文）\n`);
   for (const w of data.writings || []) {
     const rangeNote = w.minWords ? `（${w.minWords}–${w.maxWords} 词）` : "";
     lines.push(
@@ -393,15 +416,37 @@ export function buildQuestionBankMarkdown(data: QuestionBankData): string {
     );
     lines.push("#### 题目要求\n");
     lines.push(w.prompt.trim() + "\n");
+    if (w.zhPrompt) {
+      lines.push(`**中文题干**：${w.zhPrompt.trim()}\n`);
+    }
     for (const s of w.samples) {
       lines.push("<details>");
       lines.push(`<summary>${s.label}</summary>\n`);
       lines.push("```text");
       lines.push(s.content.trim());
       lines.push("```\n");
+      if (s.zhContent) {
+        lines.push("**参考译文**：\n");
+        lines.push(s.zhContent.trim() + "\n");
+      }
       lines.push("</details>\n");
     }
   }
+
+  const pushObjectiveSection = (heading: string, list: typeof tfList) => {
+    lines.push(`${heading}\n`);
+    for (const item of list) {
+      lines.push(`- **${item.id}** [${item.topic}] ${item.prompt}`);
+      lines.push(`  - 译文：${item.zh}`);
+      lines.push(`  - 选项：${item.options.map((o, i) => `${i === item.answer ? `**${o}**✓` : o}`).join(" / ")}`);
+      lines.push(`  - 解析：${item.explanation}`);
+    }
+    lines.push("");
+  };
+
+  pushObjectiveSection(`## 五、正误判断（${tfList.length} 题）`, tfList);
+  pushObjectiveSection(`## 六、名词解释（${termList.length} 题）`, termList);
+  pushObjectiveSection(`## 七、句意搭配（${matchingList.length} 题）`, matchingList);
 
   return lines.join("\n");
 }

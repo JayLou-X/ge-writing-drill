@@ -2188,3 +2188,143 @@ html[data-theme="night"] .chip.active {
     transition: none !important;
   }
 }
+
+/* ---------- Objective Drills, Translations & Reading Evidence ---------- */
+.obj-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.obj-card {
+  transition: border-color 150ms ease;
+}
+
+.obj-card.is-ok {
+  border-color: var(--good-border);
+}
+
+.obj-card.is-bad {
+  border-color: var(--bad-border);
+}
+
+.obj-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.obj-prompt {
+  font-family: var(--font-serif);
+  font-size: 16.5px;
+  line-height: 1.65;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.obj-zh {
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.obj-opts-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.obj-opts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.opt-zh {
+  font-size: 12.5px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.obj-explain {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--ink-prose);
+}
+
+.ev-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.para-row-wrap {
+  margin-bottom: 1.05em;
+}
+
+.para-row-wrap .para-row {
+  margin-bottom: 0;
+}
+
+.para-zh {
+  margin: 6px 0 0 34px;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--muted);
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
+}
+
+.q-stem-zh {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.passage-evidence {
+  background: var(--accent-soft);
+  color: var(--ink);
+  border-bottom: 2px solid var(--accent);
+  border-radius: 3px;
+  padding: 1px 2px;
+}
+
+.zh-panel {
+  margin-top: 14px;
+  padding: 12px 14px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  font-size: 13.5px;
+  line-height: 1.75;
+  color: var(--ink-prose);
+}
+
+.zh-panel-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.zh-panel p {
+  margin: 0 0 8px;
+}
+
+.zh-panel p:last-child {
+  margin-bottom: 0;
+}

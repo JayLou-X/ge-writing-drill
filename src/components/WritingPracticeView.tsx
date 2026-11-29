@@ -42,6 +42,8 @@ export function WritingPracticeView({
   const [sampleIdx, setSampleIdx] = useState(0);
   const [sampleMode, setSampleMode] = useState<SampleMode>("annotated");
   const [showSample, setShowSample] = useState(true);
+  const [showPromptZh, setShowPromptZh] = useState(false);
+  const [showSampleZh, setShowSampleZh] = useState(false);
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
   const [elapsedSec, setElapsedSec] = useState(0);
   const [timerRunning, setTimerRunning] = useState(false);
@@ -53,6 +55,8 @@ export function WritingPracticeView({
     setDraft(store.drafts?.[task.id]?.text || "");
     setChecks(task.checklist.map(() => false));
     setSampleIdx(0);
+    setShowPromptZh(false);
+    setShowSampleZh(false);
     setRevealedIds({});
     setElapsedSec(0);
     setTimerRunning(false);
@@ -288,17 +292,36 @@ export function WritingPracticeView({
           <div className="quiz-card">
             <div className="quiz-head">
               <h2>题目要求 Prompt</h2>
-              {task.minWords && task.maxWords && (
-                <span className="tag-badge tabular">
-                  {task.minWords}–{task.maxWords} words
-                </span>
-              )}
+              <div className="toolbar-right">
+                {task.minWords && task.maxWords && (
+                  <span className="tag-badge tabular">
+                    {task.minWords}–{task.maxWords} words
+                  </span>
+                )}
+                {task.zhPrompt && (
+                  <button
+                    type="button"
+                    className={`btn small${showPromptZh ? " active-toggle" : ""}`}
+                    onClick={() => setShowPromptZh((v) => !v)}
+                  >
+                    {showPromptZh ? "隐藏题干译文" : "题干中文译文"}
+                  </button>
+                )}
+              </div>
             </div>
             <div className="prompt-box">
               {task.prompt.split("\n\n").map((p, idx) => (
                 <p key={idx}>{p}</p>
               ))}
             </div>
+            {showPromptZh && task.zhPrompt && (
+              <div className="zh-panel">
+                <div className="zh-panel-title">题干中文译文</div>
+                {task.zhPrompt.split("\n\n").map((p, idx) => (
+                  <p key={idx}>{p}</p>
+                ))}
+              </div>
+            )}
 
             <div className="checklist-box">
               <div className="checklist-title">写作要点自查清单</div>
@@ -473,6 +496,15 @@ export function WritingPracticeView({
                         <span>{speaking ? "停止" : "朗读"}</span>
                       </button>
                     )}
+                    {activeSample.zhContent && (
+                      <button
+                        type="button"
+                        className={`btn small${showSampleZh ? " active-toggle" : ""}`}
+                        onClick={() => setShowSampleZh((v) => !v)}
+                      >
+                        {showSampleZh ? "隐藏范文译文" : "范文中文译文"}
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="btn small"
@@ -493,6 +525,14 @@ export function WritingPracticeView({
                 <div className={`sample-paper layout-${activeSample.layout}`}>
                   {renderSampleLines(activeSample)}
                 </div>
+                {showSampleZh && activeSample.zhContent && (
+                  <div className="zh-panel">
+                    <div className="zh-panel-title">参考范文中文译文</div>
+                    {activeSample.zhContent.split("\n\n").map((p, idx) => (
+                      <p key={idx}>{p}</p>
+                    ))}
+                  </div>
+                )}
               </>
             )
           )}

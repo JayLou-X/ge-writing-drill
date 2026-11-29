@@ -83,9 +83,9 @@ export function ClozeListView({
       <div className="hero">
         <div>
           <div className="hero-eyebrow">Banked Cloze Drill</div>
-          <h1>选词填空 · 教材与综测</h1>
+          <h1>完型 / 选词填空 · {all.length} 篇完整题库</h1>
           <p className="hero-desc">
-            包含教材核心单元 {clozes.length} 篇（带词性与中文释义）及六级 Section A 综测 {zongce.length} 篇（15 选 10）。支持「先选词再点空」与「先点空再选词」双向交互。
+            包含公文应用文核心单元 {clozes.length} 篇与综训精练 {zongce.length} 篇（共 {totalBlanks} 空），完整配备音标、词义解析与全文参考译文。
           </p>
         </div>
 
@@ -110,12 +110,12 @@ export function ClozeListView({
         </div>
       </div>
 
-      <div className="sec-title">教材核心单元 · {clozes.length} 篇</div>
+      <div className="sec-title">公文应用文填空 · {clozes.length} 篇</div>
       <div className="grid">{clozes.map((c, idx) => renderCard(c, idx + 1))}</div>
 
       {zongce.length > 0 && (
         <>
-          <div className="sec-title">综测 · 六级选词填空 · {zongce.length} 篇</div>
+          <div className="sec-title">综合训练选词填空 · {zongce.length} 篇</div>
           <div className="grid">
             {zongce.map((c, idx) => renderCard(c, idx + 1))}
           </div>

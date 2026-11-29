@@ -1,6 +1,11 @@
 import { Fragment, useMemo, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
-import type { ClozePassage, QuestionBankData, StudyStore } from "../types/quiz";
+import type {
+  ClozePassage,
+  ObjectiveQuestion,
+  QuestionBankData,
+  StudyStore,
+} from "../types/quiz";
 import {
   buildQuestionBankMarkdown,
   countWords,
@@ -20,7 +25,14 @@ interface BankHubViewProps {
   onToast: (msg: string) => void;
 }
 
-type BankCategory = "readings" | "clozes" | "zongce" | "writings";
+type BankCategory =
+  | "tf"
+  | "terms"
+  | "matching"
+  | "readings"
+  | "clozes"
+  | "zongce"
+  | "writings";
 
 export function BankHubView({
   data,
@@ -97,6 +109,25 @@ export function BankHubView({
   const filteredZongce = useMemo(
     () => filterClozeList(data.zongce),
     [data.zongce, qNorm]
+  );
+
+  const filterObjectives = (list: ObjectiveQuestion[]) => {
+    if (!qNorm) return list;
+    return list.filter(
+      (o) =>
+        o.prompt.toLowerCase().includes(qNorm) ||
+        o.zh.toLowerCase().includes(qNorm) ||
+        o.topic.toLowerCase().includes(qNorm) ||
+        o.explanation.toLowerCase().includes(qNorm) ||
+        o.options.some((opt) => opt.toLowerCase().includes(qNorm))
+    );
+  };
+
+  const filteredTf = useMemo(() => filterObjectives(data.tf || []), [data.tf, qNorm]);
+  const filteredTerms = useMemo(() => filterObjectives(data.terms || []), [data.terms, qNorm]);
+  const filteredMatching = useMemo(
+    () => filterObjectives(data.matching || []),
+    [data.matching, qNorm]
   );
 
   const filteredWritings = useMemo(() => {
@@ -253,7 +284,10 @@ export function BankHubView({
           <div className="hero-eyebrow">Question Bank Center</div>
           <h1>题库数据中心 · 全文检索与导出</h1>
           <p className="hero-desc">
-            完整汇总原网页与 PDF 习题册全部题库（12 篇阅读、11 篇选词填空、7 篇作文 8 篇范文），支持一键导出 JSON / Markdown，及跨设备口令同步学习进度。
+            完整汇总全部六大题型真题库（正误判断 {(data.tf || []).length} 题、名词解释{" "}
+            {(data.terms || []).length} 题、句意搭配 {(data.matching || []).length} 题、阅读{" "}
+            {data.readings.length} 篇、完型 {data.clozes.length + data.zongce.length}{" "}
+            篇、作文 {(data.writings || []).length} 题），支持一键导出 JSON / Markdown 与口令同步。
           </p>
         </div>
 
@@ -296,19 +330,34 @@ export function BankHubView({
 
       <div className="bank-summary-grid">
         <div className="summary-tile">
+          <div className="summary-tile-label">公文客观三项</div>
+          <div className="summary-tile-val tabular">
+            {(data.tf || []).length +
+              (data.terms || []).length +
+              (data.matching || []).length}{" "}
+            题
+          </div>
+          <div className="summary-tile-sub tabular">
+            判断 {(data.tf || []).length} · 术语 {(data.terms || []).length} · 搭配{" "}
+            {(data.matching || []).length}
+          </div>
+        </div>
+        <div className="summary-tile">
           <div className="summary-tile-label">阅读理解</div>
           <div className="summary-tile-val tabular">{data.readings.length} 篇</div>
-          <div className="summary-tile-sub tabular">{totalReadingQ} 题 · 已分段</div>
+          <div className="summary-tile-sub tabular">
+            {totalReadingQ} 题 · 含译文与证据定位
+          </div>
         </div>
         <div className="summary-tile">
-          <div className="summary-tile-label">教材选词填空</div>
-          <div className="summary-tile-val tabular">{data.clozes.length} 单元</div>
-          <div className="summary-tile-sub tabular">{totalClozeB} 空（含词性释义）</div>
-        </div>
-        <div className="summary-tile">
-          <div className="summary-tile-label">综测 · 六级选词填空</div>
-          <div className="summary-tile-val tabular">{data.zongce.length} 篇</div>
-          <div className="summary-tile-sub tabular">{totalZongceB} 空（15 选 10）</div>
+          <div className="summary-tile-label">完型 / 选词填空</div>
+          <div className="summary-tile-val tabular">
+            {data.clozes.length + data.zongce.length} 篇
+          </div>
+          <div className="summary-tile-sub tabular">
+            {totalClozeB + totalZongceB} 空（公文 {data.clozes.length} + 综训{" "}
+            {data.zongce.length}）
+          </div>
         </div>
         <div className="summary-tile">
           <div className="summary-tile-label">作文与闪卡词库</div>
@@ -316,13 +365,34 @@ export function BankHubView({
             {(data.writings || []).length} 题 / {vocabCount} 词
           </div>
           <div className="summary-tile-sub tabular">
-            含 {totalWritingSamples} 篇参考范文
+            含 {totalWritingSamples} 篇参考范文与译文
           </div>
         </div>
       </div>
 
       <div className="bank-controls">
         <div className="filter-pills">
+          <button
+            type="button"
+            className={`fpill${category === "tf" ? " active" : ""}`}
+            onClick={() => setCategory("tf")}
+          >
+            正误判断 ({filteredTf.length})
+          </button>
+          <button
+            type="button"
+            className={`fpill${category === "terms" ? " active" : ""}`}
+            onClick={() => setCategory("terms")}
+          >
+            名词解释 ({filteredTerms.length})
+          </button>
+          <button
+            type="button"
+            className={`fpill${category === "matching" ? " active" : ""}`}
+            onClick={() => setCategory("matching")}
+          >
+            句意搭配 ({filteredMatching.length})
+          </button>
           <button
             type="button"
             className={`fpill${category === "readings" ? " active" : ""}`}
@@ -335,14 +405,14 @@ export function BankHubView({
             className={`fpill${category === "clozes" ? " active" : ""}`}
             onClick={() => setCategory("clozes")}
           >
-            教材选词 ({filteredClozes.length})
+            公文选词 ({filteredClozes.length})
           </button>
           <button
             type="button"
             className={`fpill${category === "zongce" ? " active" : ""}`}
             onClick={() => setCategory("zongce")}
           >
-            综测选词 ({filteredZongce.length})
+            综训选词 ({filteredZongce.length})
           </button>
           <button
             type="button"
@@ -413,6 +483,71 @@ export function BankHubView({
           导入恢复
         </button>
       </div>
+
+      {(category === "tf" || category === "terms" || category === "matching") && (() => {
+        const curList =
+          category === "tf"
+            ? filteredTf
+            : category === "terms"
+            ? filteredTerms
+            : filteredMatching;
+        return curList.length === 0 ? (
+          <div className="empty-state">
+            <h3>未找到匹配的客观题</h3>
+            <p>尝试更换关键词或切换题库分类。</p>
+          </div>
+        ) : (
+          <div className="obj-list">
+            {curList.map((o, idx) => (
+              <div key={o.id} className="bank-q" style={{ background: "var(--card)" }}>
+                <div className="bank-item-title" style={{ marginBottom: 8 }}>
+                  <span className="tag-badge">
+                    #{idx + 1} · Unit {o.unitNumber} {o.topic}
+                  </span>
+                  {showAnswers && (
+                    <span className="bank-ans-badge">
+                      答案：{o.options[o.answer]}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    className="btn small ghost"
+                    style={{ marginLeft: "auto" }}
+                    onClick={() => onNavigate(`#/drill/${o.mode}`)}
+                  >
+                    去刷此类题 →
+                  </button>
+                </div>
+                <div className="bank-q-stem">{o.prompt}</div>
+                <div className="obj-zh" style={{ marginBottom: 8 }}>
+                  {o.zh}
+                </div>
+                <div className="bank-q-opts">
+                  {o.options.map((opt, oi) => (
+                    <div
+                      key={oi}
+                      className={`bank-q-opt${
+                        showAnswers && oi === o.answer ? " is-ans" : ""
+                      }`}
+                    >
+                      {["A", "B", "C", "D"][oi]}) {opt}
+                      {o.optionZh?.[oi] && o.optionZh[oi] !== opt
+                        ? ` (${o.optionZh[oi]})`
+                        : ""}
+                    </div>
+                  ))}
+                </div>
+                {showAnswers && (
+                  <div className="obj-explain" style={{ marginTop: 8 }}>
+                    <b>解析：</b>
+                    {o.explanation}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        );
+      })()}
 
       {category === "readings" && (
         <div>
