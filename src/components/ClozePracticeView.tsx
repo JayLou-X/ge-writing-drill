@@ -3,6 +3,7 @@ import type { ClozeBankItem, ClozePassage, StudyStore } from "../types/quiz";
 import { pct, randomShuffle } from "../lib/storage";
 import { isSpeechSupported, speakEnglish } from "../lib/speech";
 import { ShuffleIcon, VolumeIcon } from "./Icons";
+import { InkCanvasSurface } from "./InkCanvasSurface";
 
 interface ClozePracticeViewProps {
   passage: ClozePassage;
@@ -12,6 +13,7 @@ interface ClozePracticeViewProps {
   onCheckCloze: (passageNo: number, filled: string[], score: number) => void;
   onNavigate: (hash: string) => void;
   onToast: (msg: string) => void;
+  embedded?: boolean;
 }
 
 type ProseToken =
@@ -26,6 +28,7 @@ export function ClozePracticeView({
   onCheckCloze,
   onNavigate,
   onToast,
+  embedded = false,
 }: ClozePracticeViewProps) {
   const blanksCount = passage.answers.length;
   const hasMeaning = useMemo(
@@ -230,6 +233,7 @@ export function ClozePracticeView({
 
   return (
     <section>
+      {!embedded && (
       <div className="practice-head">
         <button
           type="button"
@@ -278,7 +282,9 @@ export function ClozePracticeView({
           )}
         </div>
       </div>
+      )}
 
+      <InkCanvasSurface scopeKey={`cloze:${passage.no}`}>
       <div className="cloze-layout">
         <div className="bank-panel">
           <div className="bank-head">
@@ -523,6 +529,7 @@ export function ClozePracticeView({
           </div>
         </div>
       </div>
+      </InkCanvasSurface>
     </section>
   );
 }

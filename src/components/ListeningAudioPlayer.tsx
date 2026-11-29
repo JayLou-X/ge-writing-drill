@@ -25,6 +25,8 @@ export function ListeningAudioPlayer({
   const [cur, setCur] = useState(0);
   const [dur, setDur] = useState(expectedDuration || 0);
   const [rate, setRate] = useState(1);
+  const [loopA, setLoopA] = useState<number | null>(null);
+  const [loopB, setLoopB] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [activeSrc, setActiveSrc] = useState(src);
   const triedRemoteFallback = useRef(false);
@@ -34,9 +36,37 @@ export function ListeningAudioPlayer({
     triedRemoteFallback.current = false;
     setCur(0);
     setDur(expectedDuration || 0);
+    setLoopA(null);
+    setLoopB(null);
     setPlaying(false);
     setErrorMsg("");
   }, [expectedDuration, src]);
+
+  useEffect(() => {
+    const onKeyDown = (ev: KeyboardEvent) => {
+      const tag = (document.activeElement?.tagName || "").toUpperCase();
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      const a = audioRef.current;
+      if (!a) return;
+      if (ev.code === "Space") {
+        ev.preventDefault();
+        if (a.paused) a.play().catch(() => {});
+        else a.pause();
+      } else if (ev.key === "ArrowLeft") {
+        ev.preventDefault();
+        const next = Math.max(0, a.currentTime - 5);
+        a.currentTime = next;
+        setCur(next);
+      } else if (ev.key === "ArrowRight") {
+        ev.preventDefault();
+        const next = Math.min(dur || a.duration || 0, a.currentTime + 5);
+        a.currentTime = next;
+        setCur(next);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [dur]);
 
   useEffect(() => {
     const a = audioRef.current;
@@ -96,7 +126,15 @@ export function ListeningAudioPlayer({
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
-        onTimeUpdate={(ev) => setCur(ev.currentTarget.currentTime)}
+        onTimeUpdate={(ev) => {
+          const t = ev.currentTarget.currentTime;
+          if (loopA !== null && loopB !== null && loopB > loopA + 1 && t >= loopB) {
+            ev.currentTarget.currentTime = loopA;
+            setCur(loopA);
+            return;
+          }
+          setCur(t);
+        }}
         onLoadedMetadata={(ev) => {
           const d = ev.currentTarget.duration;
           if (Number.isFinite(d) && d > 0) setDur(d);
@@ -149,9 +187,33 @@ export function ListeningAudioPlayer({
             type="button"
             className="btn small"
             onClick={() => jumpBy(10)}
-            title="快进 10 秒"
+            title="快进 10 秒 (快捷键 → +5s)"
           >
             +10s
+          </button>
+
+          <button
+            type="button"
+            className={`btn small${loopA !== null ? " active-toggle" : ""}`}
+            onClick={() => {
+              if (loopA === null) {
+                setLoopA(cur);
+                setLoopB(null);
+              } else if (loopB === null && cur > loopA + 1) {
+                setLoopB(cur);
+                jumpTo(loopA);
+              } else {
+                setLoopA(null);
+                setLoopB(null);
+              }
+            }}
+            title="精听 A-B 句段循环（空格播放/暂停，←/→ 微调）"
+          >
+            {loopA === null
+              ? "设A点循环"
+              : loopB === null
+              ? `A=${formatDuration(loopA)} · 设B点`
+              : `循环 ${formatDuration(loopA)}–${formatDuration(loopB)} ✕`}
           </button>
 
           <div className="rate-pills" role="group" aria-label="播放倍速">

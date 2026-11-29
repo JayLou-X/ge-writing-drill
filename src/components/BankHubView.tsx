@@ -187,7 +187,7 @@ export function BankHubView({
           <div className="hero-eyebrow">CET-6 Question Bank & Export</div>
           <h1>六级题库总览与导出中心</h1>
           <p className="hero-desc">
-            2023.06–2026.06 全 {data.papers.length} 套真题集中检索：支持单题型纯题目+答案 TXT 导出、完整 Markdown 题库下载，以及跨设备学习进度备份与恢复。
+            近三年 18 套真题（2023.12–2026.06）+ 6 套独立模拟卷，共 {data.papers.length} 套完整试卷集中检索：支持单题型纯题目+答案 TXT 导出、完整 Markdown 题库下载，以及跨设备学习进度备份与恢复。
           </p>
         </div>
 

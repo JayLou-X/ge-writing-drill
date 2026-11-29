@@ -11,7 +11,6 @@ import {
   writingById,
 } from "../data";
 import type {
-  Cet6PaperMeta,
   ClozePassage,
   ListeningExam,
   MatchingPassage,
@@ -21,15 +20,16 @@ import type {
   TranslationTask,
   WritingTask,
 } from "../types/quiz";
-import { countEnglishWords, formatDuration, randomShuffle } from "../lib/storage";
+import { countEnglishWords, formatDuration } from "../lib/storage";
 import { ClockIcon } from "./Icons";
+import { InkCanvasSurface } from "./InkCanvasSurface";
 import { ListeningAudioPlayer } from "./ListeningAudioPlayer";
 
 interface MockExamViewProps {
   store: StudyStore;
   initialPaperKey?: string;
   onCompleteMock: (params: {
-    mode: "paper" | "random";
+    mode: "paper";
     paperKey?: string;
     listeningExam?: ListeningExam;
     listeningAnswers: string[];
@@ -47,7 +47,7 @@ interface MockExamViewProps {
 }
 
 interface ActivePaper {
-  mode: "paper" | "random";
+  mode: "paper";
   paperKey?: string;
   title: string;
   totalSec: number;
@@ -73,13 +73,25 @@ export function MockExamView({
   onCompleteMock,
   onNavigate,
 }: MockExamViewProps) {
-  const papersWithAudio = useMemo(
-    () => CET6_PAPERS.filter((p) => Boolean(p.listeningId)),
+  const realPapers = useMemo(
+    () => CET6_PAPERS.filter((p) => p.paperType !== "mock"),
     []
   );
-  const [selectedPaperKey, setSelectedPaperKey] = useState<string>(() => {
-    if (initialPaperKey && paperByKey(initialPaperKey)) return initialPaperKey;
-    return papersWithAudio[0]?.paperKey || CET6_PAPERS[0].paperKey;
+  const mockPapers = useMemo(
+    () => CET6_PAPERS.filter((p) => p.paperType === "mock"),
+    []
+  );
+  const [selectedRealKey, setSelectedRealKey] = useState<string>(() => {
+    if (initialPaperKey && paperByKey(initialPaperKey)?.paperType !== "mock") {
+      return initialPaperKey;
+    }
+    return realPapers[0]?.paperKey || CET6_PAPERS[0].paperKey;
+  });
+  const [selectedMockKey, setSelectedMockKey] = useState<string>(() => {
+    if (initialPaperKey && paperByKey(initialPaperKey)?.paperType === "mock") {
+      return initialPaperKey;
+    }
+    return mockPapers[0]?.paperKey || CET6_PAPERS[0].paperKey;
   });
 
   const [paper, setPaper] = useState<ActivePaper | null>(null);
@@ -94,45 +106,26 @@ export function MockExamView({
     [],
     [],
   ]);
+  const [eliminated, setEliminated] = useState<Record<string, boolean>>({});
   const [writingText, setWritingText] = useState("");
   const [translationText, setTranslationText] = useState("");
   const [submittedRecord, setSubmittedRecord] = useState<MockExamRecord | null>(null);
 
   const startPaperExam = useCallback(
-    (mode: "paper" | "random", explicitKey?: string) => {
-      let chosenMeta: Cet6PaperMeta | undefined;
-      let listening: ListeningExam | undefined;
-      let cloze: ClozePassage | undefined;
-      let matching: MatchingPassage | undefined;
-      let r1: ReadingPassage | undefined;
-      let r2: ReadingPassage | undefined;
-      let writing: WritingTask | undefined;
-      let translation: TranslationTask | undefined;
-
-      if (mode === "paper") {
-        chosenMeta = paperByKey(explicitKey || selectedPaperKey) || papersWithAudio[0];
-        const fallbackListeningKey = `${chosenMeta.year}-${String(chosenMeta.month).padStart(2, "0")}-1`;
-        listening =
-          (chosenMeta.listeningId ? listeningById(chosenMeta.listeningId) : undefined) ||
-          listeningById(fallbackListeningKey) ||
-          LISTENINGS[0];
-        cloze = clozeByNo(chosenMeta.clozeNo);
-        matching = matchingById(chosenMeta.matchingId);
-        r1 = readingByNo(chosenMeta.readingNos[0]);
-        r2 = readingByNo(chosenMeta.readingNos[1]);
-        writing = writingById(chosenMeta.writingId);
-        translation = translationById(chosenMeta.translationId);
-      } else {
-        const randMeta = randomShuffle(CET6_PAPERS)[0];
-        listening = randomShuffle(LISTENINGS)[0];
-        cloze = clozeByNo(randomShuffle(CET6_PAPERS)[0].clozeNo);
-        matching = matchingById(randomShuffle(CET6_PAPERS)[0].matchingId);
-        const rMeta = randomShuffle(CET6_PAPERS)[0];
-        r1 = readingByNo(rMeta.readingNos[0]);
-        r2 = readingByNo(rMeta.readingNos[1]);
-        writing = writingById(randMeta.writingId);
-        translation = translationById(randomShuffle(CET6_PAPERS)[0].translationId);
-      }
+    (explicitKey?: string) => {
+      const chosenMeta =
+        paperByKey(explicitKey || selectedRealKey) || CET6_PAPERS[0];
+      const fallbackListeningKey = `${chosenMeta.year}-${String(chosenMeta.month).padStart(2, "0")}-1`;
+      const listening =
+        (chosenMeta.listeningId ? listeningById(chosenMeta.listeningId) : undefined) ||
+        listeningById(fallbackListeningKey) ||
+        LISTENINGS[0];
+      const cloze = clozeByNo(chosenMeta.clozeNo);
+      const matching = matchingById(chosenMeta.matchingId);
+      const r1 = readingByNo(chosenMeta.readingNos[0]);
+      const r2 = readingByNo(chosenMeta.readingNos[1]);
+      const writing = writingById(chosenMeta.writingId);
+      const translation = translationById(chosenMeta.translationId);
 
       if (!listening || !cloze || !matching || !r1 || !r2 || !writing || !translation) {
         return;
@@ -140,12 +133,9 @@ export function MockExamView({
 
       const totalSec = 125 * 60;
       setPaper({
-        mode,
-        paperKey: chosenMeta?.paperKey,
-        title:
-          mode === "paper" && chosenMeta
-            ? `${chosenMeta.title}（全真套卷）`
-            : "随机跨卷六级全真模考",
+        mode: "paper",
+        paperKey: chosenMeta.paperKey,
+        title: `${chosenMeta.title}（整卷全真模考）`,
         totalSec,
         writing,
         listening,
@@ -165,17 +155,22 @@ export function MockExamView({
         r1.questions.map(() => null),
         r2.questions.map(() => null),
       ]);
+      setEliminated({});
       setWritingText(store.drafts?.[writing.id]?.text || "");
       setTranslationText(store.drafts?.[translation.id]?.text || "");
       setSubmittedRecord(null);
     },
-    [papersWithAudio, selectedPaperKey, store.drafts]
+    [selectedRealKey, store.drafts]
   );
 
   useEffect(() => {
     if (initialPaperKey && paperByKey(initialPaperKey)) {
-      setSelectedPaperKey(initialPaperKey);
-      startPaperExam("paper", initialPaperKey);
+      if (paperByKey(initialPaperKey)?.paperType === "mock") {
+        setSelectedMockKey(initialPaperKey);
+      } else {
+        setSelectedRealKey(initialPaperKey);
+      }
+      startPaperExam(initialPaperKey);
     }
   }, [initialPaperKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -367,18 +362,18 @@ export function MockExamView({
 
         <div className="mock-modes">
           <div className="quiz-card mode-card">
-            <div className="tag-badge">真实整卷模式 · 125 分钟</div>
-            <h3>选择任意真题整卷开考（含原声听力）</h3>
+            <div className="tag-badge">近三年真题按套模考 · {realPapers.length} 套</div>
+            <h3>选择 2023.12–2026.06 任意真题开考</h3>
             <p className="hero-desc" style={{ marginBottom: 12 }}>
-              第 1/2 套使用原配录音，第 3 套自动匹配同场第 1 套真题音频，55 道客观题自动评分并归档错题本。
+              第 1/2 套使用原配真题录音，第 3 套自动匹配同场第 1 套真题音频；不随机打乱题目，整套原卷 125 分钟标准赋分。
             </p>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
               <select
                 className="matching-select"
-                value={selectedPaperKey}
-                onChange={(ev) => setSelectedPaperKey(ev.target.value)}
+                value={selectedRealKey}
+                onChange={(ev) => setSelectedRealKey(ev.target.value)}
               >
-                {CET6_PAPERS.map((p) => (
+                {realPapers.map((p) => (
                   <option key={p.paperKey} value={p.paperKey}>
                     {p.title} {p.hasAudio ? "(含独立音频)" : "(共用同场音频)"}
                   </option>
@@ -387,26 +382,51 @@ export function MockExamView({
               <button
                 type="button"
                 className="btn primary"
-                onClick={() => startPaperExam("paper", selectedPaperKey)}
+                onClick={() => startPaperExam(selectedRealKey)}
               >
-                开始本套整卷模考 →
+                开始本套真题模考 →
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  const doneSet = new Set(history.map((h) => h.paperKey).filter(Boolean));
+                  const nextUntested =
+                    CET6_PAPERS.find((p) => !doneSet.has(p.paperKey)) || CET6_PAPERS[0];
+                  startPaperExam(nextUntested.paperKey);
+                }}
+              >
+                顺序开下一未考套卷 →
               </button>
             </div>
           </div>
 
           <div className="quiz-card mode-card">
-            <div className="tag-badge">跨卷组合模式 · 125 分钟</div>
-            <h3>随机跨年拼卷自测</h3>
+            <div className="tag-badge">独立模拟卷按套模考 · {mockPapers.length} 套</div>
+            <h3>全真考前模拟卷（含独立录音）</h3>
             <p className="hero-desc" style={{ marginBottom: 12 }}>
-              从 2023.06–2026.06 题库中随机抽取不同考期的听力（含音频）、选词、长篇、仔细阅读、写作与翻译组卷。
+              6 套独立六级全真模拟卷，每套均包含 150–200 词写作、25 题听力原声音频、10 空选词、10 题长篇、2 篇仔细阅读与汉译英。
             </p>
-            <button
-              type="button"
-              className="btn primary"
-              onClick={() => startPaperExam("random")}
-            >
-              随机组卷开考 →
-            </button>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+              <select
+                className="matching-select"
+                value={selectedMockKey}
+                onChange={(ev) => setSelectedMockKey(ev.target.value)}
+              >
+                {mockPapers.map((p) => (
+                  <option key={p.paperKey} value={p.paperKey}>
+                    {p.title} (含独立模拟音频)
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => startPaperExam(selectedMockKey)}
+              >
+                开始该套模拟模考 →
+              </button>
+            </div>
           </div>
         </div>
 
@@ -559,6 +579,7 @@ export function MockExamView({
       </div>
 
       {activeTab.kind === "writing" && (
+        <InkCanvasSurface scopeKey={`mock:${paper.paperKey || "exam"}:writing`}>
         <div className="quiz-card">
           <div className="quiz-head">
             <h2>Part I · Writing ({paper.writing.label})</h2>
@@ -581,9 +602,11 @@ export function MockExamView({
             </div>
           )}
         </div>
+        </InkCanvasSurface>
       )}
 
       {activeTab.kind === "listening" && (
+        <InkCanvasSurface scopeKey={`mock:${paper.paperKey || "exam"}:listening`}>
         <div>
           <div className="sticky-audio-wrap">
             <ListeningAudioPlayer
@@ -604,30 +627,51 @@ export function MockExamView({
                   </div>
                   <div className="q-opts">
                     {q.options.map((o) => {
+                      const eKey = `l:${q.qNo}:${o.k}`;
+                      const isElim = Boolean(eliminated[eKey]);
                       let cls = "opt";
                       if (!submittedRecord) {
                         if (chosen === o.k) cls += " selected";
+                        if (isElim) cls += " eliminated";
                       } else {
                         if (o.k === q.answer) cls += " correct";
                         else if (chosen === o.k) cls += " wrong";
                       }
                       return (
-                        <button
-                          key={o.k}
-                          type="button"
-                          className={cls}
-                          disabled={Boolean(submittedRecord)}
-                          onClick={() => {
-                            setListeningAnswers((prev) => {
-                              const next = prev.slice();
-                              next[qi] = o.k;
-                              return next;
-                            });
-                          }}
-                        >
-                          <span className="opt-k">{o.k}</span>
-                          <span>{o.text}</span>
-                        </button>
+                        <div key={o.k} className="opt-wrap">
+                          <button
+                            type="button"
+                            className={cls}
+                            disabled={Boolean(submittedRecord)}
+                            onContextMenu={(ev) => {
+                              if (submittedRecord) return;
+                              ev.preventDefault();
+                              setEliminated((prev) => ({ ...prev, [eKey]: !prev[eKey] }));
+                            }}
+                            onClick={() => {
+                              setListeningAnswers((prev) => {
+                                const next = prev.slice();
+                                next[qi] = o.k;
+                                return next;
+                              });
+                            }}
+                          >
+                            <span className="opt-k">{o.k}</span>
+                            <span>{o.text}</span>
+                          </button>
+                          {!submittedRecord && (
+                            <button
+                              type="button"
+                              className={`opt-strike-btn${isElim ? " active" : ""}`}
+                              title="排除/恢复该选项（也可右键选项）"
+                              onClick={() =>
+                                setEliminated((prev) => ({ ...prev, [eKey]: !prev[eKey] }))
+                              }
+                            >
+                              ×
+                            </button>
+                          )}
+                        </div>
                       );
                     })}
                   </div>
@@ -639,9 +683,11 @@ export function MockExamView({
             })}
           </div>
         </div>
+        </InkCanvasSurface>
       )}
 
       {activeTab.kind === "cloze" && (
+        <InkCanvasSurface scopeKey={`mock:${paper.paperKey || "exam"}:cloze`}>
         <div className="cloze-layout">
           <div className="bank-panel">
             <div className="bank-head">
@@ -706,9 +752,11 @@ export function MockExamView({
             </div>
           </div>
         </div>
+        </InkCanvasSurface>
       )}
 
       {activeTab.kind === "matching" && (
+        <InkCanvasSurface scopeKey={`mock:${paper.paperKey || "exam"}:matching`}>
         <div className="split-pane matching-layout">
           <div className="reading-pane matching-article-pane">
             <h2 className="matching-title">{paper.matching.title}</h2>
@@ -765,12 +813,14 @@ export function MockExamView({
             ))}
           </div>
         </div>
+        </InkCanvasSurface>
       )}
 
       {activeTab.kind === "reading" && (() => {
         const idx = activeTab.idx;
         const r = paper.readings[idx];
         return (
+          <InkCanvasSurface scopeKey={`mock:${paper.paperKey || "exam"}:reading${idx}`}>
           <div className="split-pane">
             <div className="reading-pane">
               <div className="quiz-card">
@@ -792,33 +842,54 @@ export function MockExamView({
                     </div>
                     <div className="q-opts">
                       {q.options.map((o) => {
+                        const eKey = `r:${idx}:${q.n}:${o.k}`;
+                        const isElim = Boolean(eliminated[eKey]);
                         let cls = "opt";
                         if (!submittedRecord) {
                           if (chosen === o.k) cls += " selected";
+                          if (isElim) cls += " eliminated";
                         } else {
                           if (o.k === q.answer) cls += " correct";
                           else if (chosen === o.k) cls += " wrong";
                         }
                         return (
-                          <button
-                            key={o.k}
-                            type="button"
-                            className={cls}
-                            disabled={Boolean(submittedRecord)}
-                            onClick={() => {
-                              setReadingAnswers((prev) => {
-                                const next: [Array<string | null>, Array<string | null>] = [
-                                  prev[0].slice(),
-                                  prev[1].slice(),
-                                ];
-                                next[idx][qi] = o.k;
-                                return next;
-                              });
-                            }}
-                          >
-                            <span className="opt-k">{o.k}</span>
-                            <span>{o.text}</span>
-                          </button>
+                          <div key={o.k} className="opt-wrap">
+                            <button
+                              type="button"
+                              className={cls}
+                              disabled={Boolean(submittedRecord)}
+                              onContextMenu={(ev) => {
+                                if (submittedRecord) return;
+                                ev.preventDefault();
+                                setEliminated((prev) => ({ ...prev, [eKey]: !prev[eKey] }));
+                              }}
+                              onClick={() => {
+                                setReadingAnswers((prev) => {
+                                  const next: [Array<string | null>, Array<string | null>] = [
+                                    prev[0].slice(),
+                                    prev[1].slice(),
+                                  ];
+                                  next[idx][qi] = o.k;
+                                  return next;
+                                });
+                              }}
+                            >
+                              <span className="opt-k">{o.k}</span>
+                              <span>{o.text}</span>
+                            </button>
+                            {!submittedRecord && (
+                              <button
+                                type="button"
+                                className={`opt-strike-btn${isElim ? " active" : ""}`}
+                                title="排除/恢复该选项（也可右键选项）"
+                                onClick={() =>
+                                  setEliminated((prev) => ({ ...prev, [eKey]: !prev[eKey] }))
+                                }
+                              >
+                                ×
+                              </button>
+                            )}
+                          </div>
                         );
                       })}
                     </div>
@@ -830,10 +901,12 @@ export function MockExamView({
               })}
             </div>
           </div>
+          </InkCanvasSurface>
         );
       })()}
 
       {activeTab.kind === "translation" && (
+        <InkCanvasSurface scopeKey={`mock:${paper.paperKey || "exam"}:translation`}>
         <div className="quiz-card">
           <div className="quiz-head">
             <h2>Part IV · Translation ({paper.translation.title})</h2>
@@ -856,6 +929,7 @@ export function MockExamView({
             </div>
           )}
         </div>
+        </InkCanvasSurface>
       )}
     </section>
   );

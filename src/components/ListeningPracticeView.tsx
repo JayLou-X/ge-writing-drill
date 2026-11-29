@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ListeningExam, StudyStore } from "../types/quiz";
 import { pct } from "../lib/storage";
+import { InkCanvasSurface } from "./InkCanvasSurface";
 import { ListeningAudioPlayer } from "./ListeningAudioPlayer";
 
 interface ListeningPracticeViewProps {
@@ -15,6 +16,7 @@ interface ListeningPracticeViewProps {
   ) => void;
   onNavigate: (hash: string) => void;
   onToast: (msg: string) => void;
+  embedded?: boolean;
 }
 
 type SectionTab = "ALL" | "A" | "B" | "C";
@@ -27,6 +29,7 @@ export function ListeningPracticeView({
   onSubmitListening,
   onNavigate,
   onToast,
+  embedded = false,
 }: ListeningPracticeViewProps) {
   const [answers, setAnswers] = useState<Array<string | null>>(() =>
     exam.questions.map(() => null)
@@ -35,6 +38,7 @@ export function ListeningPracticeView({
   const [sectionTab, setSectionTab] = useState<SectionTab>("ALL");
   const [showTranscript, setShowTranscript] = useState(false);
   const [showStem, setShowStem] = useState(false);
+  const [eliminated, setEliminated] = useState<Record<string, boolean>>({});
   const [seekTrigger, setSeekTrigger] = useState<{
     time: number;
     seq: number;
@@ -46,6 +50,7 @@ export function ListeningPracticeView({
     setSectionTab("ALL");
     setShowTranscript(false);
     setShowStem(false);
+    setEliminated({});
     setSeekTrigger(null);
   }, [exam.id, exam.questions]);
 
@@ -93,6 +98,7 @@ export function ListeningPracticeView({
 
   return (
     <section>
+      {!embedded && (
       <div className="practice-top">
         <button
           type="button"
@@ -132,11 +138,12 @@ export function ListeningPracticeView({
           )}
         </div>
       </div>
+      )}
 
       <div className="sticky-audio-wrap">
         <ListeningAudioPlayer
           src={exam.audioUrl}
-          title={`${exam.title} · 英语六级真题听力录音`}
+          title={`${exam.title} · 英语六级听力原声`}
           cues={exam.cues}
           expectedDuration={exam.durationSec}
           seekTrigger={seekTrigger}
@@ -197,6 +204,7 @@ export function ListeningPracticeView({
         </div>
       )}
 
+      <InkCanvasSurface scopeKey={`listening:${exam.id}`}>
       <div className="listening-groups">
         {visibleGroups.map((g) => {
           const groupQuestions = exam.questions.filter(
@@ -258,24 +266,51 @@ export function ListeningPracticeView({
 
                       <div className="q-opts">
                         {q.options.map((opt) => {
+                          const eKey = `${q.qNo}:${opt.k}`;
+                          const isElim = Boolean(eliminated[eKey]);
                           let cls = "opt";
                           if (!submitted) {
                             if (chosen === opt.k) cls += " selected";
+                            if (isElim) cls += " eliminated";
                           } else {
                             if (opt.k === q.answer) cls += " correct";
                             else if (chosen === opt.k) cls += " wrong";
                           }
                           return (
-                            <button
-                              key={opt.k}
-                              type="button"
-                              className={cls}
-                              disabled={submitted}
-                              onClick={() => handleSelect(qIdx, opt.k)}
-                            >
-                              <span className="opt-k">{opt.k}</span>
-                              <span>{opt.text}</span>
-                            </button>
+                            <div key={opt.k} className="opt-wrap">
+                              <button
+                                type="button"
+                                className={cls}
+                                disabled={submitted}
+                                onContextMenu={(ev) => {
+                                  if (submitted) return;
+                                  ev.preventDefault();
+                                  setEliminated((prev) => ({
+                                    ...prev,
+                                    [eKey]: !prev[eKey],
+                                  }));
+                                }}
+                                onClick={() => handleSelect(qIdx, opt.k)}
+                              >
+                                <span className="opt-k">{opt.k}</span>
+                                <span>{opt.text}</span>
+                              </button>
+                              {!submitted && (
+                                <button
+                                  type="button"
+                                  className={`opt-strike-btn${isElim ? " active" : ""}`}
+                                  title="排除/恢复该选项（也可右键选项）"
+                                  onClick={() =>
+                                    setEliminated((prev) => ({
+                                      ...prev,
+                                      [eKey]: !prev[eKey],
+                                    }))
+                                  }
+                                >
+                                  ×
+                                </button>
+                              )}
+                            </div>
                           );
                         })}
                       </div>
@@ -294,6 +329,7 @@ export function ListeningPracticeView({
           );
         })}
       </div>
+      </InkCanvasSurface>
 
       {!submitted && (
         <div className="submit-bar">

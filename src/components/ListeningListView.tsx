@@ -8,7 +8,7 @@ interface ListeningListViewProps {
   onNavigate: (hash: string) => void;
 }
 
-type ListenFilter = "all" | "latest12" | "todo" | "done";
+type ListenFilter = "all" | "real" | "mock" | "todo" | "done";
 
 export function ListeningListView({
   listenings,
@@ -18,33 +18,41 @@ export function ListeningListView({
   const [filter, setFilter] = useState<ListenFilter>("all");
 
   const stats = useMemo(() => {
+    const realCount = listenings.filter((l) => l.paperType !== "mock").length;
+    const mockCount = listenings.filter((l) => l.paperType === "mock").length;
     const done = Object.keys(store.listening).length;
     const totalQ = listenings.reduce((acc, l) => acc + l.questions.length, 0);
     const bestSum = Object.values(store.listening).reduce(
       (acc, r) => acc + r.best,
       0
     );
-    return { done, totalQ, bestSum, acc: pct(bestSum, totalQ) };
+    return { realCount, mockCount, done, totalQ, bestSum, acc: pct(bestSum, totalQ) };
   }, [listenings, store.listening]);
 
   const filtered = useMemo(() => {
     return listenings.filter((l) => {
       const rec = store.listening[l.id];
-      if (filter === "latest12") return l.isLatest18;
+      if (filter === "real") return l.paperType !== "mock";
+      if (filter === "mock") return l.paperType === "mock";
       if (filter === "todo") return !rec;
       if (filter === "done") return Boolean(rec);
       return true;
     });
   }, [filter, listenings, store.listening]);
 
+  const nextTodo =
+    listenings.find((l) => !store.listening[l.id]) || listenings[0];
+
   return (
     <section>
       <div className="hero">
         <div>
-          <div className="hero-eyebrow">CET-6 Listening · Audio + Bilingual Scripts</div>
-          <h1>六级听力真题与原声音频 · {listenings.length} 套完整题库</h1>
+          <div className="hero-eyebrow">
+            CET-6 Listening · {stats.realCount} Real + {stats.mockCount} Mock
+          </div>
+          <h1>六级听力原声刷题 · {listenings.length} 套完整套卷</h1>
           <p className="hero-desc">
-            2023.06–2026.06 全部第 1 套与第 2 套独立真题听力（共 {stats.totalQ} 题；六级国考第 3 套共用同场第 1/2 套听力原声）。每套配备完整 `.m4a` 原声音频、篇目时间戳跳转、倍速调节与中英双语听力原文。
+            包含近三年 6 次统考第 1/2 套独立真题听力（{stats.realCount} 套，国考第 3 套共用同场音频）与 {stats.mockCount} 套独立模拟卷听力，共 {stats.totalQ} 题。全套保持整套不切割，配备 `.m4a` 原声音频、篇目时间戳跳转、A–B 句段循环、倍速调节与双语原文。
           </p>
         </div>
 
@@ -58,13 +66,16 @@ export function ListeningListView({
             </span>
           </div>
           <div className="hero-actions">
-            {listenings[0] && (
+            {nextTodo && (
               <button
                 type="button"
                 className="btn primary"
-                onClick={() => onNavigate(`#/listening/${listenings[0].id}`)}
+                onClick={() => onNavigate(`#/listening/${nextTodo.id}`)}
               >
-                练最新 {listenings[0].title} →
+                {store.listening[nextTodo.id]
+                  ? `再刷 ${nextTodo.title}`
+                  : `按顺序续刷 ${nextTodo.title}`}{" "}
+                →
               </button>
             )}
           </div>
@@ -76,10 +87,8 @@ export function ListeningListView({
           {(
             [
               { id: "all", label: `全部 (${listenings.length})` },
-              {
-                id: "latest12",
-                label: `近 6 考期 (${listenings.filter((l) => l.isLatest18).length})`,
-              },
+              { id: "real", label: `近三年真题 (${stats.realCount})` },
+              { id: "mock", label: `独立模拟卷 (${stats.mockCount})` },
               {
                 id: "todo",
                 label: `未完成 (${listenings.filter((l) => !store.listening[l.id]).length})`,
@@ -119,8 +128,16 @@ export function ListeningListView({
                   </span>
                   <span className="pcard-label">{l.title}</span>
                 </div>
-                <span className={`badge ${!rec ? "todo" : isPerfect ? "done" : "partial"} tabular`}>
-                  {!rec ? "含原声音频" : `${rec.best}/${total}`}
+                <span
+                  className={`badge ${
+                    rec ? (isPerfect ? "done" : "partial") : l.paperType === "mock" ? "partial" : "todo"
+                  } tabular`}
+                >
+                  {rec
+                    ? `${rec.best}/${total}`
+                    : l.paperType === "mock"
+                    ? "模拟 · 含音频"
+                    : "含原声音频"}
                 </span>
               </div>
 

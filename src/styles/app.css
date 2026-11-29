@@ -2691,3 +2691,439 @@ html[data-theme="night"] .chip.active {
     max-height: none;
   }
 }
+
+
+/* ---------- Cross-Brand Stylus Ink Layer & Dock ---------- */
+body.ink-drawing-active {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.ink-surface {
+  position: relative;
+  touch-action: pan-y;
+}
+
+.ink-surface.ink-compat-capture {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.ink-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+  overflow: visible;
+}
+
+.ink-overlay.interactive {
+  pointer-events: auto;
+}
+
+.stylus-dock {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 90;
+  max-width: min(460px, calc(100vw - 24px));
+}
+
+.stylus-pill-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 10px;
+  box-shadow: var(--shadow-md);
+}
+
+.stylus-live-dot {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--good);
+  background: var(--good-soft);
+  border: 1px solid var(--good-border);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+
+.stylus-panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 12px 14px;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.stylus-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stylus-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 13.5px;
+}
+
+.stylus-tool-row,
+.stylus-palette-row,
+.stylus-mode-row,
+.stylus-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.stylus-cap {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.color-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  cursor: pointer;
+  transition: transform var(--transition-fast), border-color var(--transition-fast);
+}
+
+.color-dot.active {
+  transform: scale(1.14);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+/* ---------- Handwriting Scratchpad Drawer ---------- */
+.scratchpad-drawer {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 72px;
+  width: min(720px, calc(100vw - 24px));
+  z-index: 88;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.scratchpad-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-subtle);
+  font-size: 13px;
+}
+
+.scratchpad-sheet {
+  height: 260px;
+  background: var(--bg);
+}
+
+.scratchpad-ruled-lines {
+  height: 260px;
+  width: 100%;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 31px,
+    rgba(148, 163, 184, 0.25) 31px,
+    rgba(148, 163, 184, 0.25) 32px
+  );
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 10px 14px;
+}
+
+.scratchpad-watermark {
+  font-size: 11.5px;
+  color: var(--muted);
+  pointer-events: none;
+  opacity: 0.72;
+}
+
+/* ---------- Stylus Calibration Modal ---------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(15, 23, 42, 0.45);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.stylus-modal {
+  width: min(620px, 100%);
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+.stylus-test-pad {
+  min-height: 150px;
+  border: 2px dashed var(--accent-border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+.stylus-diag-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px 14px;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+/* ---------- Word Lookup Popover ---------- */
+.word-lookup-popover {
+  position: fixed;
+  z-index: 110;
+  width: 296px;
+  background: var(--card);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  box-shadow: var(--shadow-lg);
+}
+
+.lookup-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.lookup-term {
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.lookup-phonetic {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-left: 6px;
+}
+
+.lookup-meaning {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-prose);
+}
+
+.lookup-meta {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.lookup-actions {
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Readiness Dashboard & Paper Stepper ---------- */
+.readiness-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-xs);
+}
+
+.readiness-left,
+.readiness-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.readiness-metric {
+  display: flex;
+  flex-direction: column;
+  padding-right: 10px;
+  border-right: 1px solid var(--line);
+}
+
+.readiness-score {
+  font-size: 19px;
+  color: var(--accent);
+}
+
+.readiness-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.readiness-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.date-input {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 4px 8px;
+  font-size: 12.5px;
+}
+
+.paper-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+
+.fpill.done-step {
+  border-color: var(--good-border);
+}
+
+.step-score {
+  margin-left: 6px;
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--good-soft);
+  color: var(--good);
+}
+
+.paper-nav-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.timer-pill.over {
+  border-color: var(--bad-border);
+  color: var(--bad);
+}
+
+/* ---------- Option Eliminator & Writing Templates ---------- */
+.opt-wrap {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.opt-wrap .opt {
+  flex: 1;
+}
+
+.opt.eliminated {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.opt-strike-btn {
+  flex: none;
+  width: 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  color: var(--muted);
+  font-weight: 700;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.opt-strike-btn:hover,
+.opt-strike-btn.active {
+  border-color: var(--bad-border);
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+
+.used-vocab-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.phrase-drawer {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.phrase-grp strong {
+  color: var(--accent);
+}
+
+.phrase-line {
+  color: var(--ink-prose);
+  margin-top: 2px;
+}
+
+@media (max-width: 720px) {
+  .stylus-dock {
+    right: 10px;
+    bottom: 10px;
+  }
+  .scratchpad-drawer {
+    bottom: 62px;
+  }
+}

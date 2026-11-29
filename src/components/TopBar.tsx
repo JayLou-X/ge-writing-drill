@@ -41,7 +41,7 @@ export function TopBar({
   const doneReading = Object.keys(store.reading).length;
   const wrongCount = store.wrong.length;
 
-  const isPapers = route.view === "paper-list";
+  const isPapers = route.view === "paper-list" || route.view === "paper";
   const isListening = route.view === "listening-list" || route.view === "listening";
   const isCloze = route.view === "cloze-list" || route.view === "cloze";
   const isMatching = route.view === "matching-list" || route.view === "matching";
@@ -68,8 +68,8 @@ export function TopBar({
             <BrandEmblem />
           </span>
           <span>
-            <span className="brand-title">大学英语六级真题</span>
-            <span className="brand-sub">CET-6 · 2023–2026</span>
+            <span className="brand-title">大学英语六级刷题</span>
+            <span className="brand-sub">CET-6 · 18真题+6模拟</span>
           </span>
         </button>
 
@@ -80,7 +80,7 @@ export function TopBar({
             onClick={() => onNavigate("#/")}
           >
             <AwardIcon />
-            <span>真题套卷</span>
+            <span>套卷刷题</span>
           </button>
           <button
             type="button"

@@ -12,6 +12,7 @@ import {
   clozeByNo,
   listeningById,
   matchingById,
+  paperByKey,
   readingByNo,
   translationById,
   writingById,
@@ -21,6 +22,7 @@ import type {
   ListeningExam,
   MatchingPassage,
   MockExamRecord,
+  PaperPartKey,
   ReadingPassage,
   RouteState,
   StudyStore,
@@ -39,6 +41,7 @@ import {
 } from "./lib/storage";
 import { TopBar } from "./components/TopBar";
 import { PaperListView } from "./components/PaperListView";
+import { PaperPracticeView } from "./components/PaperPracticeView";
 import { ListeningListView } from "./components/ListeningListView";
 import { ListeningPracticeView } from "./components/ListeningPracticeView";
 import { ClozeListView } from "./components/ClozeListView";
@@ -54,11 +57,32 @@ import { VocabView } from "./components/VocabView";
 import { MockExamView } from "./components/MockExamView";
 import { WrongBookView } from "./components/WrongBookView";
 import { BankHubView } from "./components/BankHubView";
+import { StylusProvider } from "./components/StylusContext";
+import { StylusToolbar } from "./components/StylusToolbar";
+import { WordLookupPopover } from "./components/WordLookupPopover";
+
+const PAPER_PARTS: ReadonlySet<string> = new Set([
+  "writing",
+  "listening",
+  "cloze",
+  "matching",
+  "reading1",
+  "reading2",
+  "translation",
+]);
 
 function parseHashRoute(hash: string): RouteState {
   const clean = (hash || "#/").replace(/^#\/?/, "");
   const parts = clean.split("/").filter(Boolean);
   const head = parts[0] || "";
+
+  if (head === "paper" && parts[1] && paperByKey(parts[1])) {
+    const part =
+      parts[2] && PAPER_PARTS.has(parts[2])
+        ? (parts[2] as PaperPartKey)
+        : undefined;
+    return { view: "paper", paperKey: parts[1], part };
+  }
 
   if (head === "listening" && parts[1] && listeningById(parts[1])) {
     return { view: "listening", id: parts[1] };
@@ -206,6 +230,32 @@ export function App() {
         if (targetState) set.add(id);
         else set.delete(id);
         const next: StudyStore = { ...prev, vocabMastered: Array.from(set) };
+        saveStore(next);
+        return next;
+      });
+    },
+    []
+  );
+
+  const handleToggleVocabSaved = useCallback((id: string) => {
+    setStore((prev) => {
+      const set = new Set(prev.vocabSaved || []);
+      if (set.has(id)) set.delete(id);
+      else set.add(id);
+      const next: StudyStore = { ...prev, vocabSaved: Array.from(set) };
+      saveStore(next);
+      return next;
+    });
+  }, []);
+
+  const handleUpdateGoal = useCallback(
+    (goalScore?: number, examDate?: string) => {
+      setStore((prev) => {
+        const next: StudyStore = {
+          ...prev,
+          goalScore: goalScore ?? prev.goalScore ?? 500,
+          examDate: examDate !== undefined ? examDate : prev.examDate,
+        };
         saveStore(next);
         return next;
       });
@@ -399,7 +449,7 @@ export function App() {
 
   const handleCompleteMock = useCallback(
     (params: {
-      mode: "paper" | "random";
+      mode: "paper";
       paperKey?: string;
       listeningExam?: ListeningExam;
       listeningAnswers: string[];
@@ -600,6 +650,30 @@ export function App() {
   const bookmarkSet = new Set(store.bookmarks || []);
 
   const renderView = () => {
+    if (route.view === "paper") {
+      const paper = paperByKey(route.paperKey);
+      if (!paper) return null;
+      return (
+        <PaperPracticeView
+          paper={paper}
+          initialPart={route.part}
+          store={store}
+          fontSize={fontSize}
+          onFontChange={handleFontChange}
+          highlightsMap={highlights}
+          onUpdateHighlights={handleUpdateHighlights}
+          onToggleBookmark={handleToggleBookmark}
+          onSubmitListening={handleSubmitListening}
+          onCheckCloze={handleCheckCloze}
+          onSubmitMatching={handleSubmitMatching}
+          onSubmitReading={handleSubmitReading}
+          onSaveDraft={handleSaveDraft}
+          onNavigate={navigate}
+          onToast={showToast}
+        />
+      );
+    }
+
     if (route.view === "listening-list") {
       return (
         <ListeningListView
@@ -765,6 +839,7 @@ export function App() {
         <VocabView
           store={store}
           onToggleMastered={handleToggleVocabMastered}
+          onToggleSaved={handleToggleVocabSaved}
           onNavigate={navigate}
           onToast={showToast}
         />
@@ -810,12 +885,25 @@ export function App() {
         papers={CET6_PAPERS}
         vocabCount={CET6_VOCAB.length}
         store={store}
+        onUpdateGoal={handleUpdateGoal}
         onNavigate={navigate}
       />
     );
   };
 
+  const routeKey =
+    route.view === "paper"
+      ? `paper:${route.paperKey}`
+      : route.view === "reading"
+      ? `read:${route.no}`
+      : route.view === "cloze"
+      ? `cloze:${route.no}`
+      : route.view === "listening" || route.view === "matching" || route.view === "writing" || route.view === "translation"
+      ? `${route.view}:${route.id}`
+      : route.view;
+
   return (
+    <StylusProvider>
     <div className="app-shell">
       <TopBar
         route={route}
@@ -829,16 +917,24 @@ export function App() {
       <main className="app-main">{renderView()}</main>
       <footer className="app-footer">
         <span className="footer-note">
-          大学英语六级 CET-6 近三年真题库（2023.06–2026.06） · 21 套全真套卷 · 14 套听力音频 · 2,487 词汇
+          大学英语六级 CET-6 全库（2023.12–2026.06 · 18 套真题 + 6 套独立模拟卷） · 18 套原声听力 · 2,487 词汇 · 适配多品牌手写笔
         </span>
-        <span>作答记录与草稿自动保存于浏览器本地</span>
+        <span>作答记录与手写笔迹自动保存于本地</span>
       </footer>
+      <StylusToolbar currentRouteKey={routeKey} />
+      <WordLookupPopover
+        savedIds={store.vocabSaved || []}
+        onToggleSaved={handleToggleVocabSaved}
+        onNavigate={navigate}
+        onToast={showToast}
+      />
       {toastMsg && (
         <div className="toast" role="status" aria-live="polite">
           {toastMsg}
         </div>
       )}
     </div>
+    </StylusProvider>
   );
 }
 

@@ -8,7 +8,7 @@ interface MatchingListViewProps {
   onNavigate: (hash: string) => void;
 }
 
-type MatchFilter = "all" | "latest18" | "todo" | "done";
+type MatchFilter = "all" | "real" | "mock" | "todo" | "done";
 
 export function MatchingListView({
   matchings,
@@ -18,33 +18,38 @@ export function MatchingListView({
   const [filter, setFilter] = useState<MatchFilter>("all");
 
   const stats = useMemo(() => {
+    const realCount = matchings.filter((m) => m.paperType !== "mock").length;
+    const mockCount = matchings.filter((m) => m.paperType === "mock").length;
     const done = Object.keys(store.matching).length;
     const totalQ = matchings.reduce((a, m) => a + m.statements.length, 0);
     const bestSum = Object.values(store.matching).reduce(
       (a, r) => a + r.best,
       0
     );
-    return { done, totalQ, bestSum };
+    return { realCount, mockCount, done, totalQ, bestSum };
   }, [matchings, store.matching]);
 
   const filtered = useMemo(() => {
     return matchings.filter((m) => {
       const rec = store.matching[m.id];
-      if (filter === "latest18") return m.isLatest18;
+      if (filter === "real") return m.paperType !== "mock";
+      if (filter === "mock") return m.paperType === "mock";
       if (filter === "todo") return !rec;
       if (filter === "done") return Boolean(rec);
       return true;
     });
   }, [filter, matchings, store.matching]);
 
+  const nextTodo = matchings.find((m) => !store.matching[m.id]) || matchings[0];
+
   return (
     <section>
       <div className="hero">
         <div>
           <div className="hero-eyebrow">CET-6 Section B · Paragraph Matching</div>
-          <h1>长篇阅读信息匹配 · {matchings.length} 篇完整真题</h1>
+          <h1>长篇阅读信息匹配 · {stats.realCount} 真题 + {stats.mockCount} 模拟</h1>
           <p className="hero-desc">
-            2023.06–2026.06 全部 21 篇六级 Section B 段落信息匹配（每篇 10 题，共 {stats.totalQ} 题）。采用双栏对照排版，左侧带 A–O 段号长文章，右侧快速下拉配对并附强锚点定位解析。
+            顺序涵盖近三年 {stats.realCount} 套真题与 {stats.mockCount} 套模拟卷（共 {matchings.length} 篇 / {stats.totalQ} 题）。采用双栏对照排版，左侧带段号长文章，右侧快速匹配并附锚点定位解析。
           </p>
         </div>
 
@@ -58,13 +63,16 @@ export function MatchingListView({
             </span>
           </div>
           <div className="hero-actions">
-            {matchings[0] && (
+            {nextTodo && (
               <button
                 type="button"
                 className="btn primary"
-                onClick={() => onNavigate(`#/matching/${matchings[0].id}`)}
+                onClick={() => onNavigate(`#/matching/${nextTodo.id}`)}
               >
-                练最新 {matchings[0].paperTitle} →
+                {store.matching[nextTodo.id]
+                  ? `再刷 ${nextTodo.paperTitle}`
+                  : `按顺序续刷 ${nextTodo.paperTitle}`}{" "}
+                →
               </button>
             )}
           </div>
@@ -76,10 +84,8 @@ export function MatchingListView({
           {(
             [
               { id: "all", label: `全部 (${matchings.length})` },
-              {
-                id: "latest18",
-                label: `近 6 考期 18 套 (${matchings.filter((m) => m.isLatest18).length})`,
-              },
+              { id: "real", label: `近三年真题 (${stats.realCount})` },
+              { id: "mock", label: `独立模拟卷 (${stats.mockCount})` },
               {
                 id: "todo",
                 label: `未完成 (${matchings.filter((m) => !store.matching[m.id]).length})`,
@@ -119,8 +125,12 @@ export function MatchingListView({
                   </span>
                   <span className="pcard-label">{m.paperTitle}</span>
                 </div>
-                <span className={`badge ${!rec ? "todo" : isPerfect ? "done" : "partial"} tabular`}>
-                  {!rec ? "10 题" : `${rec.best}/${total}`}
+                <span
+                  className={`badge ${
+                    !rec ? (m.paperType === "mock" ? "partial" : "todo") : isPerfect ? "done" : "partial"
+                  } tabular`}
+                >
+                  {!rec ? (m.paperType === "mock" ? "模拟·10题" : "10 题") : `${rec.best}/${total}`}
                 </span>
               </div>
 

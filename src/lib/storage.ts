@@ -1,7 +1,6 @@
 import type {
   Cet6BankData,
   ClozePassage,
-  MockExamRecord,
   StudyStore,
   TextHighlightRange,
   ThemeMode,
@@ -22,6 +21,9 @@ const EMPTY_STORE: StudyStore = {
   bookmarks: [],
   drafts: {},
   vocabMastered: [],
+  vocabSaved: [],
+  goalScore: 500,
+  examDate: "",
   mockHistory: [],
 };
 
@@ -62,8 +64,27 @@ export function parseStudyStore(raw: unknown): StudyStore | null {
   const vocabMastered = Array.isArray(obj.vocabMastered)
     ? (obj.vocabMastered as string[])
     : [];
+  const vocabSaved = Array.isArray(obj.vocabSaved)
+    ? (obj.vocabSaved as string[])
+    : [];
+  const goalScore =
+    typeof obj.goalScore === "number" && Number.isFinite(obj.goalScore)
+      ? obj.goalScore
+      : 500;
+  const examDate = typeof obj.examDate === "string" ? obj.examDate : "";
   const mockHistory = Array.isArray(obj.mockHistory)
-    ? (obj.mockHistory as MockExamRecord[])
+    ? (obj.mockHistory as Array<Record<string, unknown>>).map((r) => ({
+        id: String(r.id || `mock-${Date.now()}`),
+        mode: "paper" as const,
+        paperKey: typeof r.paperKey === "string" ? r.paperKey : undefined,
+        title: String(r.title || "六级套卷模考"),
+        score: Number(r.score || 0),
+        total: Number(r.total || 0),
+        scaledScore: Number(r.scaledScore || 0),
+        durationSec: Number(r.durationSec || 0),
+        completedAt: Number(r.completedAt || 0),
+        details: String(r.details || ""),
+      }))
     : [];
 
   return {
@@ -75,6 +96,9 @@ export function parseStudyStore(raw: unknown): StudyStore | null {
     bookmarks,
     drafts,
     vocabMastered,
+    vocabSaved,
+    goalScore,
+    examDate,
     mockHistory,
   };
 }
@@ -99,6 +123,9 @@ export function loadStore(): StudyStore {
     bookmarks: [],
     drafts: {},
     vocabMastered: [],
+    vocabSaved: [],
+    goalScore: 500,
+    examDate: "",
     mockHistory: [],
   };
 }
@@ -315,9 +342,10 @@ export function buildCategoryTxt(
   const lines: string[] = [];
 
   if (category === "listenings") {
-    lines.push(`大学英语六级听力真题（共 ${data.listenings.length} 套）`, "=".repeat(60), "");
+    lines.push(`大学英语六级听力真题与模拟卷（共 ${data.listenings.length} 套）`, "=".repeat(60), "");
     for (const l of data.listenings) {
-      lines.push(`【${l.title}】(${l.paperKey}) · 音频文件：${l.audioUrl}`, "-".repeat(60));
+      const kind = l.paperType === "mock" ? "【独立模拟卷】" : "【真题】";
+      lines.push(`${kind}【${l.title}】(${l.paperKey}) · 音频文件：${l.audioUrl}`, "-".repeat(60));
       for (const q of l.questions) {
         lines.push(`${q.qNo}. ${q.stem || "(听力音频题干)"}`);
         for (const o of q.options) lines.push(`${o.k}. ${o.text}`);
@@ -336,7 +364,8 @@ export function buildCategoryTxt(
   } else if (category === "clozes") {
     lines.push(`大学英语六级选词填空（共 ${data.clozes.length} 篇）`, "=".repeat(60), "");
     for (const c of data.clozes) {
-      lines.push(`【${c.title}】`, "-".repeat(60));
+      const kind = c.paperType === "mock" ? "【独立模拟卷】" : "【真题】";
+      lines.push(`${kind}【${c.title}】`, "-".repeat(60));
       lines.push(
         `备选词：${c.bank.map((b) => `${b.key ? `${b.key}. ` : ""}${b.word}`).join(" / ")}`,
         ""
@@ -351,7 +380,8 @@ export function buildCategoryTxt(
   } else if (category === "matchings") {
     lines.push(`大学英语六级长篇阅读信息匹配（共 ${data.matchings.length} 篇）`, "=".repeat(60), "");
     for (const m of data.matchings) {
-      lines.push(`【${m.paperTitle}】${m.title}`, "-".repeat(60));
+      const kind = m.paperType === "mock" ? "【独立模拟卷】" : "【真题】";
+      lines.push(`${kind}【${m.paperTitle}】${m.title}`, "-".repeat(60));
       for (const p of m.paragraphs) {
         lines.push(`${p.label}. ${p.text}`, "");
       }
@@ -364,7 +394,8 @@ export function buildCategoryTxt(
   } else if (category === "readings") {
     lines.push(`大学英语六级仔细阅读（共 ${data.readings.length} 篇）`, "=".repeat(60), "");
     for (const r of data.readings) {
-      lines.push(`【${r.title}】`, "-".repeat(60));
+      const kind = r.paperType === "mock" ? "【独立模拟卷】" : "【真题】";
+      lines.push(`${kind}【${r.title}】`, "-".repeat(60));
       lines.push(r.text, "");
       for (const q of r.questions) {
         lines.push(`${q.n}. ${q.stem}`);
@@ -374,15 +405,17 @@ export function buildCategoryTxt(
       lines.push("");
     }
   } else if (category === "writings") {
-    lines.push(`大学英语六级作文真题与范文（共 ${data.writings.length} 题）`, "=".repeat(60), "");
+    lines.push(`大学英语六级作文真题与模拟范文（共 ${data.writings.length} 题）`, "=".repeat(60), "");
     for (const w of data.writings) {
-      lines.push(`【${w.label}】`, "-".repeat(60), "题目：", w.prompt, "");
+      const kind = w.paperType === "mock" ? "【独立模拟卷】" : "【真题】";
+      lines.push(`${kind}【${w.label}】`, "-".repeat(60), "题目：", w.prompt, "");
       lines.push("参考答案：", w.samples[0]?.content || "", "", "");
     }
   } else {
     lines.push(`大学英语六级段落翻译（共 ${data.translations.length} 题）`, "=".repeat(60), "");
     for (const t of data.translations) {
-      lines.push(`【${t.title}】`, "-".repeat(60), "题目：", t.prompt, "");
+      const kind = t.paperType === "mock" ? "【独立模拟卷】" : "【真题】";
+      lines.push(`${kind}【${t.title}】`, "-".repeat(60), "题目：", t.prompt, "");
       lines.push("参考答案：", t.referenceTranslation, "", "");
     }
   }
@@ -399,9 +432,11 @@ export function buildQuestionBankMarkdown(data: Cet6BankData): string {
     });
   };
 
+  const realCount = data.papers.filter((p) => p.paperType !== "mock").length;
+  const mockCount = data.papers.filter((p) => p.paperType === "mock").length;
   const lines: string[] = [];
-  lines.push("# 大学英语六级 CET-6 近三年真题全库（2023.06–2026.06）\n");
-  lines.push(`- 完整套卷：${data.papers.length} 套（涵括 2023.12–2026.06 最近 18 套及 2023.06 3 套）`);
+  lines.push("# 大学英语六级 CET-6 全库（近三年 18 套真题 + 6 套独立模拟卷）\n");
+  lines.push(`- 完整套卷：${data.papers.length} 套（近三年真题 ${realCount} 套 · 独立模拟卷 ${mockCount} 套）`);
   lines.push(`- 听力真题：${data.listenings.length} 套（共 ${data.listenings.reduce((a, l) => a + l.questions.length, 0)} 题，附双语录音原文）`);
   lines.push(`- 选词填空：${data.clozes.length} 篇（共 ${data.clozes.reduce((a, c) => a + c.answers.length, 0)} 空）`);
   lines.push(`- 长篇阅读：${data.matchings.length} 篇（共 ${data.matchings.reduce((a, m) => a + m.statements.length, 0)} 题）`);
@@ -473,4 +508,70 @@ export function downloadTextFile(
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export interface ReadinessSummary {
+  attemptedSections: number;
+  listeningAcc: number | null;
+  clozeAcc: number | null;
+  matchingAcc: number | null;
+  readingAcc: number | null;
+  writingDoneCount: number;
+  estimatedScore: number | null;
+  weakest: { label: string; accuracy: number; routeHash: string } | null;
+}
+
+export function estimateCet6Readiness(
+  store: StudyStore,
+  _data: Cet6BankData
+): ReadinessSummary {
+  const avg = (recs: Array<{ best: number; total: number }>): number | null => {
+    if (recs.length === 0) return null;
+    const sumBest = recs.reduce((a, r) => a + r.best, 0);
+    const sumTotal = recs.reduce((a, r) => a + r.total, 0);
+    return sumTotal > 0 ? Math.round((sumBest / sumTotal) * 100) : null;
+  };
+
+  const listeningAcc = avg(Object.values(store.listening));
+  const clozeAcc = avg(Object.values(store.cloze));
+  const matchingAcc = avg(Object.values(store.matching));
+  const readingAcc = avg(Object.values(store.reading));
+  const writingDoneCount = Object.values(store.drafts || {}).filter(
+    (d) => d && d.text.trim().length > 20
+  ).length;
+
+  const candidates: Array<{ label: string; accuracy: number; routeHash: string }> = [];
+  if (listeningAcc !== null)
+    candidates.push({ label: "听力理解", accuracy: listeningAcc, routeHash: "#/listening" });
+  if (clozeAcc !== null)
+    candidates.push({ label: "选词填空", accuracy: clozeAcc, routeHash: "#/cloze" });
+  if (matchingAcc !== null)
+    candidates.push({ label: "长篇阅读", accuracy: matchingAcc, routeHash: "#/matching" });
+  if (readingAcc !== null)
+    candidates.push({ label: "仔细阅读", accuracy: readingAcc, routeHash: "#/reading" });
+
+  let estimatedScore: number | null = null;
+  if (candidates.length > 0) {
+    const lRate = (listeningAcc ?? 60) / 100;
+    const cRate = (clozeAcc ?? 55) / 100;
+    const mRate = (matchingAcc ?? 65) / 100;
+    const rRate = (readingAcc ?? 65) / 100;
+    const objective248_5 = Math.round(
+      (lRate * 248.5 + (cRate * 35.5 + mRate * 71 + rRate * 142))
+    );
+    const wtEst = writingDoneCount >= 4 ? 145 : writingDoneCount >= 1 ? 132 : 120;
+    estimatedScore = Math.min(710, Math.max(220, objective248_5 + wtEst));
+  }
+
+  candidates.sort((a, b) => a.accuracy - b.accuracy);
+  return {
+    attemptedSections: candidates.length,
+    listeningAcc,
+    clozeAcc,
+    matchingAcc,
+    readingAcc,
+    writingDoneCount,
+    estimatedScore,
+    weakest: candidates[0] || null,
+  };
 }

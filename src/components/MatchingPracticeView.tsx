@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { MatchingPassage, StudyStore } from "../types/quiz";
 import { pct } from "../lib/storage";
+import { InkCanvasSurface } from "./InkCanvasSurface";
 
 interface MatchingPracticeViewProps {
   passage: MatchingPassage;
@@ -14,6 +15,7 @@ interface MatchingPracticeViewProps {
   ) => void;
   onNavigate: (hash: string) => void;
   onToast: (msg: string) => void;
+  embedded?: boolean;
 }
 
 export function MatchingPracticeView({
@@ -24,6 +26,7 @@ export function MatchingPracticeView({
   onSubmitMatching,
   onNavigate,
   onToast,
+  embedded = false,
 }: MatchingPracticeViewProps) {
   const [answers, setAnswers] = useState<string[]>(() =>
     passage.statements.map(() => "")
@@ -73,6 +76,7 @@ export function MatchingPracticeView({
 
   return (
     <section>
+      {!embedded && (
       <div className="practice-top">
         <button
           type="button"
@@ -114,6 +118,7 @@ export function MatchingPracticeView({
           )}
         </div>
       </div>
+      )}
 
       {submitted && (
         <div className="score-banner">
@@ -130,6 +135,7 @@ export function MatchingPracticeView({
         </div>
       )}
 
+      <InkCanvasSurface scopeKey={`matching:${passage.id}`}>
       <div className="split-pane matching-layout">
         <div className="reading-pane matching-article-pane">
           <h2 className="matching-title">{passage.title}</h2>
@@ -238,6 +244,7 @@ export function MatchingPracticeView({
           )}
         </div>
       </div>
+      </InkCanvasSurface>
     </section>
   );
 }

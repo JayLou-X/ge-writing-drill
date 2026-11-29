@@ -1,5 +1,11 @@
 import { CET6_VOCAB } from "../data";
 import type { VocabCard } from "../types/quiz";
+import {
+  buildVocabDeckFromRaw,
+  buildVocabLookupMap,
+  findUsedCet6WordsInMap,
+  lookupVocabWordInMap,
+} from "./vocabLookup";
 
 export type AnnotatedSegment =
   | { type: "text"; text: string }
@@ -17,37 +23,21 @@ export function parseAnnotatedLine(
 }
 
 export function buildVocabDeck(): VocabCard[] {
-  return CET6_VOCAB.map((item) => {
-    const category: VocabCard["category"] =
-      item.examCount >= 3
-        ? "highfreq"
-        : item.level === 3
-        ? "level3"
-        : item.level === 2
-        ? "level2"
-        : "level1";
+  return buildVocabDeckFromRaw(CET6_VOCAB);
+}
 
-    const cleanMeaning = item.meaning
-      .replace(/；；+/g, "；")
-      .replace(/，；+/g, "；")
-      .trim();
+let cachedVocabMap: Map<string, VocabCard> | null = null;
 
-    return {
-      id: item.id,
-      term: item.term,
-      pos: item.pos || undefined,
-      phonetic: item.phonetic || undefined,
-      meaning: cleanMeaning,
-      level: item.level,
-      source:
-        item.examCount > 0
-          ? `${item.source} · 近3年真题出现 ${item.examCount} 次`
-          : item.source,
-      examCount: item.examCount,
-      examRefs: item.examRefs || [],
-      category,
-      example: item.example || undefined,
-      navigateTo: item.navigateTo || "#/cloze",
-    };
-  });
+function getVocabMap(): Map<string, VocabCard> {
+  if (cachedVocabMap) return cachedVocabMap;
+  cachedVocabMap = buildVocabLookupMap(buildVocabDeck());
+  return cachedVocabMap;
+}
+
+export function lookupVocabWord(rawWord: string): VocabCard | null {
+  return lookupVocabWordInMap(rawWord, getVocabMap());
+}
+
+export function findUsedCet6Words(text: string): VocabCard[] {
+  return findUsedCet6WordsInMap(text, getVocabMap());
 }

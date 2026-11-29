@@ -9,7 +9,14 @@ interface ReadingListViewProps {
   onNavigate: (hash: string) => void;
 }
 
-type ReadingFilter = "all" | "latest18" | "todo" | "partial" | "perfect" | "bookmarked";
+type ReadingFilter =
+  | "all"
+  | "real"
+  | "mock"
+  | "todo"
+  | "partial"
+  | "perfect"
+  | "bookmarked";
 
 export function ReadingListView({
   readings,
@@ -34,7 +41,11 @@ export function ReadingListView({
     let partial = 0;
     let perfect = 0;
     let bookmarked = 0;
+    let real = 0;
+    let mock = 0;
     for (const r of readings) {
+      if (r.paperType === "mock") mock += 1;
+      else real += 1;
       const rec = store.reading[r.no];
       if (!rec) todo += 1;
       else if (rec.best >= r.questions.length) perfect += 1;
@@ -43,7 +54,8 @@ export function ReadingListView({
     }
     return {
       all: readings.length,
-      latest18: readings.filter((r) => r.isLatest18).length,
+      real,
+      mock,
       todo,
       partial,
       perfect,
@@ -54,7 +66,8 @@ export function ReadingListView({
   const filteredReadings = useMemo(() => {
     return readings.filter((r) => {
       const rec = store.reading[r.no];
-      if (filter === "latest18") return r.isLatest18;
+      if (filter === "real") return r.paperType !== "mock";
+      if (filter === "mock") return r.paperType === "mock";
       if (filter === "todo") return !rec;
       if (filter === "perfect") return Boolean(rec && rec.best >= r.questions.length);
       if (filter === "partial") return Boolean(rec && rec.best < r.questions.length);
@@ -65,19 +78,14 @@ export function ReadingListView({
 
   const nextTodo = readings.find((r) => !store.reading[r.no]) || readings[0];
 
-  const handleRandom = () => {
-    const target = readings[Math.floor(Math.random() * readings.length)];
-    if (target) onNavigate(`#/read/${target.no}`);
-  };
-
   return (
     <section>
       <div className="hero">
         <div>
           <div className="hero-eyebrow">CET-6 Section C · Careful Reading (Q46–55)</div>
-          <h1>仔细阅读 · {readings.length} 篇真题精读训练</h1>
+          <h1>仔细阅读 · {counts.real} 篇真题 + {counts.mock} 篇模拟</h1>
           <p className="hero-desc">
-            已同步 2023.06–2026.06 共 {readings.length} 篇六级仔细阅读真题（共 {stats.totalQuestions} 题），内置逐段中文译文、原文证据句高亮定位、划词笔记与错题收集。
+            顺序收录近三年 18 套真题（36 篇）与 6 套独立模拟卷（12 篇），共 {readings.length} 篇 / {stats.totalQuestions} 题。支持双击查词加入生词本、选项排除划线、证据句高亮及多品牌手写笔批注。
           </p>
         </div>
 
@@ -102,30 +110,28 @@ export function ReadingListView({
               >
                 {store.reading[nextTodo.no]
                   ? `重新刷 ${nextTodo.title}`
-                  : `继续练习 ${nextTodo.no}. ${nextTodo.title}`}{" "}
+                  : `按顺序续刷 ${nextTodo.no}. ${nextTodo.title}`}{" "}
                 →
               </button>
             )}
-            <button type="button" className="btn" onClick={handleRandom}>
-              随机抽一篇
-            </button>
             <button
               type="button"
               className="btn subtle"
               onClick={() => onNavigate("#/mock")}
             >
-              进入 125 分钟六级模考
+              整卷计时模考 (125m)
             </button>
           </div>
         </div>
       </div>
 
       <div className="filter-bar">
-        <div className="filter-pills" role="tablist" aria-label="按完成状态筛选">
+        <div className="filter-pills" role="tablist" aria-label="按类型与完成状态筛选">
           {(
             [
               { id: "all", label: `全部 (${counts.all})` },
-              { id: "latest18", label: `近 6 考期 18 套 (${counts.latest18})` },
+              { id: "real", label: `近三年真题 (${counts.real})` },
+              { id: "mock", label: `独立模拟卷 (${counts.mock})` },
               { id: "todo", label: `未完成 (${counts.todo})` },
               { id: "partial", label: `待满分 (${counts.partial})` },
               { id: "perfect", label: `已满分 (${counts.perfect})` },
@@ -163,9 +169,11 @@ export function ReadingListView({
             const width = rec ? pct(rec.best, total) : 0;
             const isPerfect = Boolean(rec && rec.best >= total);
             const isMarked = bookmarks.has(`r:${r.no}`);
-            const badgeClass = !rec ? "todo" : isPerfect ? "done" : "partial";
+            const badgeClass = !rec ? (r.paperType === "mock" ? "partial" : "todo") : isPerfect ? "done" : "partial";
             const badgeLabel = !rec
-              ? "未完成"
+              ? r.paperType === "mock"
+                ? "模拟卷"
+                : "未完成"
               : isPerfect
               ? `满分 ${rec.best}/${total}`
               : `最好 ${rec.best}/${total}`;

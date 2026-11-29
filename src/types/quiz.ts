@@ -39,10 +39,22 @@ export interface ListeningGroup {
   lines: ListeningTranscriptLine[];
 }
 
+export type PaperType = "real" | "mock";
+
+export type PaperPartKey =
+  | "writing"
+  | "listening"
+  | "cloze"
+  | "matching"
+  | "reading1"
+  | "reading2"
+  | "translation";
+
 export interface ListeningExam {
   id: string;
   no: number;
   paperKey: string;
+  paperType?: PaperType;
   year: number;
   month: number;
   setNo: number;
@@ -76,6 +88,7 @@ export interface ReadingPassage {
   no: number;
   id: string;
   paperKey: string;
+  paperType?: PaperType;
   paperTitle: string;
   year: number;
   month: number;
@@ -109,6 +122,7 @@ export interface ClozePassage {
   no: number;
   id: string;
   paperKey: string;
+  paperType?: PaperType;
   year: number;
   month: number;
   setNo: number;
@@ -143,6 +157,7 @@ export interface MatchingPassage {
   id: string;
   no: number;
   paperKey: string;
+  paperType?: PaperType;
   year: number;
   month: number;
   setNo: number;
@@ -168,6 +183,7 @@ export interface WritingTask {
   id: string;
   no: number;
   paperKey: string;
+  paperType?: PaperType;
   year: number;
   month: number;
   setNo: number;
@@ -188,6 +204,7 @@ export interface TranslationTask {
   id: string;
   no: number;
   paperKey: string;
+  paperType?: PaperType;
   year: number;
   month: number;
   setNo: number;
@@ -202,6 +219,7 @@ export interface TranslationTask {
 export interface Cet6PaperMeta {
   paperKey: string;
   no: number;
+  paperType?: PaperType;
   year: number;
   month: number;
   setNo: number;
@@ -285,7 +303,7 @@ export interface WritingDraft {
 
 export interface MockExamRecord {
   id: string;
-  mode: "paper" | "random";
+  mode: "paper";
   paperKey?: string;
   title: string;
   score: number;
@@ -305,6 +323,9 @@ export interface StudyStore {
   bookmarks?: string[];
   drafts?: Record<string, WritingDraft>;
   vocabMastered?: string[];
+  vocabSaved?: string[];
+  goalScore?: number;
+  examDate?: string;
   mockHistory?: MockExamRecord[];
 }
 
@@ -317,6 +338,7 @@ export interface TextHighlightRange {
 
 export type RouteState =
   | { view: "paper-list" }
+  | { view: "paper"; paperKey: string; part?: PaperPartKey }
   | { view: "listening-list" }
   | { view: "listening"; id: string }
   | { view: "cloze-list" }

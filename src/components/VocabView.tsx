@@ -8,6 +8,7 @@ import { SearchIcon, ShuffleIcon, VolumeIcon } from "./Icons";
 interface VocabViewProps {
   store: StudyStore;
   onToggleMastered: (id: string, mastered?: boolean) => void;
+  onToggleSaved: (id: string) => void;
   onNavigate: (hash: string) => void;
   onToast: (msg: string) => void;
 }
@@ -16,6 +17,7 @@ type VocabFilter =
   | "all"
   | "highfreq"
   | "appeared"
+  | "saved"
   | "level3"
   | "level2"
   | "level1"
@@ -34,6 +36,7 @@ const PAGE_SIZE = 60;
 export function VocabView({
   store,
   onToggleMastered,
+  onToggleSaved,
   onNavigate,
   onToast,
 }: VocabViewProps) {
@@ -41,6 +44,10 @@ export function VocabView({
   const masteredSet = useMemo(
     () => new Set(store.vocabMastered || []),
     [store.vocabMastered]
+  );
+  const savedSet = useMemo(
+    () => new Set(store.vocabSaved || []),
+    [store.vocabSaved]
   );
 
   const [filter, setFilter] = useState<VocabFilter>("highfreq");
@@ -79,19 +86,21 @@ export function VocabView({
       all: baseDeck.length,
       highfreq,
       appeared,
+      saved: savedSet.size,
       level3,
       level2,
       level1,
       mastered,
       todo: baseDeck.length - mastered,
     };
-  }, [baseDeck, masteredSet]);
+  }, [baseDeck, masteredSet, savedSet]);
 
   const filteredCards = useMemo(() => {
     const q = query.trim().toLowerCase();
     const matched = baseDeck.filter((c) => {
       if (filter === "highfreq" && c.examCount < 3) return false;
       if (filter === "appeared" && c.examCount < 1) return false;
+      if (filter === "saved" && !savedSet.has(c.id)) return false;
       if (filter === "level3" && c.level !== 3) return false;
       if (filter === "level2" && c.level !== 2) return false;
       if (filter === "level1" && c.level !== 1) return false;
@@ -267,6 +276,7 @@ export function VocabView({
             [
               { id: "highfreq", label: `真题高频 ≥3次 (${counts.highfreq})` },
               { id: "appeared", label: `近3年真题词 (${counts.appeared})` },
+              { id: "saved", label: `我的生词本 (${counts.saved})` },
               { id: "all", label: `全部大纲词 (${counts.all})` },
               { id: "level3", label: `冲刺 Lv.3 (${counts.level3})` },
               { id: "level2", label: `重点 Lv.2 (${counts.level2})` },
@@ -340,19 +350,31 @@ export function VocabView({
                 Lv.{currentCard.level}
                 {currentCard.examCount > 0 ? ` · 真题×${currentCard.examCount}` : ""}
               </span>
-              {speechAvailable && (
+              <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
                 <button
                   type="button"
-                  className="icon-btn"
+                  className={`btn small${savedSet.has(currentCard.id) ? " active-toggle" : ""}`}
                   onClick={(ev) => {
                     ev.stopPropagation();
-                    speakEnglish(currentCard.term, 0.92);
+                    onToggleSaved(currentCard.id);
                   }}
                 >
-                  <VolumeIcon />
-                  <span>发音</span>
+                  {savedSet.has(currentCard.id) ? "✓ 生词本" : "+ 生词本"}
                 </button>
-              )}
+                {speechAvailable && (
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={(ev) => {
+                      ev.stopPropagation();
+                      speakEnglish(currentCard.term, 0.92);
+                    }}
+                  >
+                    <VolumeIcon />
+                    <span>发音</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="flashcard-term">{currentCard.term}</div>
@@ -590,6 +612,13 @@ export function VocabView({
                         <VolumeIcon />
                       </button>
                     )}
+                    <button
+                      type="button"
+                      className={`btn small${savedSet.has(c.id) ? " active-toggle" : ""}`}
+                      onClick={() => onToggleSaved(c.id)}
+                    >
+                      {savedSet.has(c.id) ? "✓ 生词本" : "+ 生词"}
+                    </button>
                     <button
                       type="button"
                       className={`btn small${isMastered ? " active-toggle" : ""}`}

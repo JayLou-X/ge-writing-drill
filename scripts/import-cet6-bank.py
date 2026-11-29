@@ -7,8 +7,14 @@ import pathlib
 import re
 import sqlite3
 import subprocess
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+SCRIPTS_DIR = pathlib.Path(__file__).resolve().parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+from parse_mock_yati6 import parse_all_mock_papers
 SCRATCH = pathlib.Path(
     "/Users/xieluo/.gemini/antigravity/brain/188fdbfc-b6ac-4be4-b098-acfe763404ea/scratch/cet6-research"
 )
@@ -199,11 +205,14 @@ def main() -> None:
         """
         SELECT id, paper_key, year, month, set_no, audio_path
         FROM papers
-        WHERE year >= 2023 AND month >= 6 AND paper_key NOT LIKE 'cet4-%'
+        WHERE (year > 2023 OR (year = 2023 AND month >= 12))
+          AND month IN (6, 12)
+          AND paper_key NOT LIKE 'cet4-%'
+          AND paper_key NOT LIKE '%kaoyan%'
         ORDER BY year DESC, month DESC, set_no ASC
         """
     ).fetchall()
-    assert len(paper_rows) == 21, f"Expected 21 papers, got {len(paper_rows)}"
+    assert len(paper_rows) == 18, f"Expected 18 real papers (2023.12-2026.06), got {len(paper_rows)}"
 
     papers: list[dict] = []
     listenings: list[dict] = []
@@ -302,6 +311,7 @@ def main() -> None:
                     "id": pk,
                     "no": listening_no,
                     "paperKey": pk,
+                    "paperType": "real",
                     "year": year,
                     "month": month,
                     "setNo": set_no,
@@ -430,6 +440,7 @@ def main() -> None:
                 "no": p_idx,
                 "id": pk,
                 "paperKey": pk,
+                "paperType": "real",
                 "year": year,
                 "month": month,
                 "setNo": set_no,
@@ -476,6 +487,7 @@ def main() -> None:
                 "id": pk,
                 "no": p_idx,
                 "paperKey": pk,
+                "paperType": "real",
                 "year": year,
                 "month": month,
                 "setNo": set_no,
@@ -538,6 +550,7 @@ def main() -> None:
                     "no": reading_no,
                     "id": f"{pk}-p{p_order}",
                     "paperKey": pk,
+                    "paperType": "real",
                     "paperTitle": paper_title,
                     "year": year,
                     "month": month,
@@ -578,6 +591,7 @@ def main() -> None:
                 "id": f"w-{pk}",
                 "no": p_idx,
                 "paperKey": pk,
+                "paperType": "real",
                 "year": year,
                 "month": month,
                 "setNo": set_no,
@@ -624,6 +638,7 @@ def main() -> None:
                 "id": f"t-{pk}",
                 "no": p_idx,
                 "paperKey": pk,
+                "paperType": "real",
                 "year": year,
                 "month": month,
                 "setNo": set_no,
@@ -640,6 +655,7 @@ def main() -> None:
             {
                 "paperKey": pk,
                 "no": p_idx,
+                "paperType": "real",
                 "year": year,
                 "month": month,
                 "setNo": set_no,
@@ -657,8 +673,187 @@ def main() -> None:
             }
         )
 
-    # Enrich vocab entries with occurrences across all 2023-2026 readings, matchings, and listening transcripts
-    def index_corpus_sentences(text: str, pk: str, nav: str) -> None:
+    # Append 6 standalone mock papers (mock-1..mock-6) with matched studio audio
+    mock_papers = parse_all_mock_papers(vocab_by_word)
+    assert len(mock_papers) == 6, f"Expected 6 mock papers, got {len(mock_papers)}"
+    for mp in mock_papers:
+        p_idx = len(papers) + 1
+        pk = mp["paperKey"]
+        set_no = mp["setNo"]
+        paper_title = mp["title"]
+        short_title = mp["shortTitle"]
+
+        audio_fname = f"cet6_mock_{set_no}.m4a"
+        assert (AUDIO_DIR / audio_fname).exists(), f"Missing mock audio {AUDIO_DIR / audio_fname}"
+        listening_no += 1
+        listenings.append(
+            {
+                "id": pk,
+                "no": listening_no,
+                "paperKey": pk,
+                "paperType": "mock",
+                "year": 2026,
+                "month": 0,
+                "setNo": set_no,
+                "title": paper_title,
+                "isLatest18": False,
+                "audioUrl": mp["audioUrl"],
+                "durationSec": mp["durationSec"],
+                "cues": mp["cues"],
+                "groups": mp["listeningGroups"],
+                "questions": mp["listeningQuestions"],
+            }
+        )
+
+        cloze = mp["cloze"]
+        clozes.append(
+            {
+                "no": p_idx,
+                "id": pk,
+                "paperKey": pk,
+                "paperType": "mock",
+                "year": 2026,
+                "month": 0,
+                "setNo": set_no,
+                "isLatest18": False,
+                "title": paper_title,
+                "cn": f"Section A 选词填空 · {short_title}",
+                "label": short_title,
+                "group": "cet6-mock",
+                "text": cloze["text"],
+                "zhPassage": cloze["zhPassage"],
+                "answers": cloze["answers"],
+                "answerKeys": cloze["answerKeys"],
+                "bank": cloze["bank"],
+                "meaning": cloze["meaning"],
+                "analyses": cloze["analyses"],
+            }
+        )
+
+        match = mp["matching"]
+        matchings.append(
+            {
+                "id": pk,
+                "no": p_idx,
+                "paperKey": pk,
+                "paperType": "mock",
+                "year": 2026,
+                "month": 0,
+                "setNo": set_no,
+                "isLatest18": False,
+                "paperTitle": paper_title,
+                "title": match["title"] or f"{paper_title} 长篇阅读",
+                "paragraphs": match["paragraphs"],
+                "statements": match["statements"],
+            }
+        )
+
+        r_nos: list[int] = []
+        for rd in mp["readings"]:
+            reading_no += 1
+            r_nos.append(reading_no)
+            p_order = rd["order"]
+            first_sent = clean_text(rd["text"].split("\n")[0])
+            short_topic = first_sent[:54] + ("…" if len(first_sent) > 54 else "")
+            readings.append(
+                {
+                    "no": reading_no,
+                    "id": f"{pk}-p{p_order}",
+                    "paperKey": pk,
+                    "paperType": "mock",
+                    "paperTitle": paper_title,
+                    "year": 2026,
+                    "month": 0,
+                    "setNo": set_no,
+                    "passageOrder": p_order,
+                    "isLatest18": False,
+                    "title": f"{short_title} · Passage {p_order}",
+                    "subtitle": short_topic,
+                    "text": rd["text"],
+                    "zhPassage": rd["zhPassage"],
+                    "questions": rd["questions"],
+                }
+            )
+
+        wr = mp["writing"]
+        writings.append(
+            {
+                "id": f"w-{pk}",
+                "no": p_idx,
+                "paperKey": pk,
+                "paperType": "mock",
+                "year": 2026,
+                "month": 0,
+                "setNo": set_no,
+                "isLatest18": False,
+                "group": "cet6-mock",
+                "label": paper_title,
+                "enTitle": wr["enTitle"],
+                "cnTitle": f"{paper_title} 作文",
+                "minWords": 150,
+                "maxWords": 200,
+                "prompt": wr["prompt"],
+                "checklist": [
+                    "审清题目体裁与要求，确保不跑题、覆盖全部要点。",
+                    "篇幅控制在 150–200 词之间，采取清晰的三段式论证推进。",
+                    "注重高级词汇替换、主从复合句与自然衔接，避免低级拼写错误。",
+                ],
+                "samples": [
+                    {
+                        "id": "s1",
+                        "label": "高分范文",
+                        "layout": "essay",
+                        "content": wr["essay"],
+                        "zhContent": wr["zhContent"],
+                    }
+                ],
+            }
+        )
+
+        tr = mp["translation"]
+        t_topic = re.split(r"[，。]", tr["prompt"])[0][:18]
+        translations.append(
+            {
+                "id": f"t-{pk}",
+                "no": p_idx,
+                "paperKey": pk,
+                "paperType": "mock",
+                "year": 2026,
+                "month": 0,
+                "setNo": set_no,
+                "isLatest18": False,
+                "title": f"{paper_title} · {t_topic}",
+                "prompt": tr["prompt"],
+                "directions": "Directions: For this part, you are allowed 30 minutes to translate a passage from Chinese into English. You should write your answer on Answer Sheet 2.",
+                "referenceTranslation": tr["referenceTranslation"],
+                "notes": tr["notes"],
+            }
+        )
+
+        papers.append(
+            {
+                "paperKey": pk,
+                "no": p_idx,
+                "paperType": "mock",
+                "year": 2026,
+                "month": 0,
+                "setNo": set_no,
+                "title": paper_title,
+                "shortTitle": short_title,
+                "isLatest18": False,
+                "hasAudio": True,
+                "audioUrl": mp["audioUrl"],
+                "listeningId": pk,
+                "clozeNo": p_idx,
+                "matchingId": pk,
+                "readingNos": r_nos,
+                "writingId": f"w-{pk}",
+                "translationId": f"t-{pk}",
+            }
+        )
+
+    # Index true-exam occurrences ONLY across the 18 real past papers first
+    def index_corpus_sentences(text: str, pk: str, nav: str, count_exam: bool) -> None:
         for sent in re.split(r"(?<=[.!?])\s+", text.replace("\n", " ")):
             sent = sent.strip()
             if len(sent) < 25 or len(sent) > 260:
@@ -668,7 +863,7 @@ def main() -> None:
                 ve = vocab_by_word.get(tok)
                 if ve is None:
                     continue
-                if pk not in ve["examRefs"]:
+                if count_exam and pk not in ve["examRefs"]:
                     ve["examRefs"].append(pk)
                     ve["examCount"] = len(ve["examRefs"])
                 if not ve["example"]:
@@ -677,14 +872,20 @@ def main() -> None:
                     ve["navigateTo"] = nav
 
     for r in readings:
-        index_corpus_sentences(r["text"], r["paperKey"], f"#/read/{r['no']}")
+        index_corpus_sentences(
+            r["text"], r["paperKey"], f"#/read/{r['no']}", r["paperType"] == "real"
+        )
     for m in matchings:
         for p in m["paragraphs"]:
-            index_corpus_sentences(p["text"], m["paperKey"], f"#/matching/{m['id']}")
+            index_corpus_sentences(
+                p["text"], m["paperKey"], f"#/matching/{m['id']}", m["paperType"] == "real"
+            )
     for l in listenings:
         for g in l["groups"]:
             full_en = " ".join(ln["en"] for ln in g["lines"])
-            index_corpus_sentences(full_en, l["paperKey"], f"#/listening/{l['id']}")
+            index_corpus_sentences(
+                full_en, l["paperKey"], f"#/listening/{l['id']}", l["paperType"] == "real"
+            )
 
     bank_out = {
         "papers": papers,

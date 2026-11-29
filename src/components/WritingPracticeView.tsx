@@ -5,9 +5,10 @@ import {
   countSentences,
   formatDuration,
 } from "../lib/storage";
-import { parseAnnotatedLine, stripChineseAnnotations } from "../lib/vocab";
+import { findUsedCet6Words, parseAnnotatedLine, stripChineseAnnotations } from "../lib/vocab";
 import { isSpeechSupported, speakEnglish, stopSpeech } from "../lib/speech";
 import { BookmarkIcon, ClockIcon, CopyIcon, VolumeIcon } from "./Icons";
+import { InkCanvasSurface } from "./InkCanvasSurface";
 
 interface WritingPracticeViewProps {
   task: WritingTask;
@@ -19,9 +20,41 @@ interface WritingPracticeViewProps {
   onSaveDraft: (taskId: string, text: string) => void;
   onNavigate: (hash: string) => void;
   onToast: (msg: string) => void;
+  embedded?: boolean;
 }
 
 type SampleMode = "annotated" | "clean" | "recite";
+
+const WRITING_TEMPLATES = [
+  {
+    cat: "引出话题",
+    lines: [
+      "Currently, there is a widespread concern over ...",
+      "When it comes to ..., opinions vary considerably among people.",
+    ],
+  },
+  {
+    cat: "原因/论证",
+    lines: [
+      "What accounts for this phenomenon is primarily twofold.",
+      "This trend can be largely attributed to the rapid advancement of ...",
+    ],
+  },
+  {
+    cat: "转折对比",
+    lines: [
+      "Granted, ... brings undeniable benefits; however, its potential pitfalls cannot be overlooked.",
+      "Contrary to the popular belief that ..., empirical evidence suggests otherwise.",
+    ],
+  },
+  {
+    cat: "总结建议",
+    lines: [
+      "Taking all these factors into consideration, it is imperative that effective measures be taken to ...",
+      "Only through concerted efforts by both individuals and society can we ...",
+    ],
+  },
+];
 
 export function WritingPracticeView({
   task,
@@ -33,6 +66,7 @@ export function WritingPracticeView({
   onSaveDraft,
   onNavigate,
   onToast,
+  embedded = false,
 }: WritingPracticeViewProps) {
   const savedDraft = store.drafts?.[task.id]?.text || "";
   const [draft, setDraft] = useState(savedDraft);
@@ -42,6 +76,7 @@ export function WritingPracticeView({
   const [sampleIdx, setSampleIdx] = useState(0);
   const [sampleMode, setSampleMode] = useState<SampleMode>("annotated");
   const [showSample, setShowSample] = useState(true);
+  const [showTemplates, setShowTemplates] = useState(false);
   const [showPromptZh, setShowPromptZh] = useState(false);
   const [showSampleZh, setShowSampleZh] = useState(false);
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
@@ -78,6 +113,7 @@ export function WritingPracticeView({
 
   const wordCount = useMemo(() => countEnglishWords(draft), [draft]);
   const sentenceCount = useMemo(() => countSentences(draft), [draft]);
+  const usedCoreWords = useMemo(() => findUsedCet6Words(draft), [draft]);
 
   const wordStatus = useMemo(() => {
     if (!task.minWords || !task.maxWords) return "neutral";
@@ -228,6 +264,7 @@ export function WritingPracticeView({
 
   return (
     <section>
+      {!embedded && (
       <div className="practice-head">
         <button
           type="button"
@@ -286,7 +323,9 @@ export function WritingPracticeView({
           )}
         </div>
       </div>
+      )}
 
+      <InkCanvasSurface scopeKey={`writing:${task.id}`}>
       <div className="writing-grid">
         <div className="writing-left">
           <div className="quiz-card">
@@ -387,10 +426,45 @@ export function WritingPracticeView({
               >
                 清空草稿
               </button>
+              <button
+                type="button"
+                className={`btn small${showTemplates ? " active-toggle" : ""}`}
+                onClick={() => setShowTemplates((v) => !v)}
+              >
+                {showTemplates ? "收起高分句型" : "高分句型速查"}
+              </button>
               <span className="practice-meta" style={{ marginLeft: "auto" }}>
                 {draft.trim() ? "已自动保存至本地" : "开始输入即可自动计时并保存"}
               </span>
             </div>
+
+            {usedCoreWords.length > 0 && (
+              <div className="used-vocab-row">
+                <span className="practice-meta tabular">
+                  已用六级核心词 ({usedCoreWords.length})：
+                </span>
+                {usedCoreWords.slice(0, 12).map((w) => (
+                  <span key={w.id} className="tag-badge" title={w.meaning}>
+                    {w.term}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {showTemplates && (
+              <div className="phrase-drawer">
+                {WRITING_TEMPLATES.map((grp) => (
+                  <div key={grp.cat} className="phrase-grp">
+                    <strong>{grp.cat}：</strong>
+                    {grp.lines.map((ln) => (
+                      <div key={ln} className="phrase-line">
+                        {ln}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
@@ -546,6 +620,7 @@ export function WritingPracticeView({
           )}
         </div>
       </div>
+      </InkCanvasSurface>
     </section>
   );
 }

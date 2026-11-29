@@ -11,7 +11,7 @@ interface WritingListViewProps {
   onNavigate: (hash: string) => void;
 }
 
-type WritingFilter = "all" | "latest18" | "drafted" | "bookmarked";
+type WritingFilter = "all" | "real" | "mock" | "drafted" | "bookmarked";
 
 export function WritingListView({
   writings,
@@ -25,13 +25,16 @@ export function WritingListView({
   const drafts = store.drafts || {};
   const bookmarks = useMemo(() => new Set(store.bookmarks || []), [store.bookmarks]);
 
-  const activeTotal = tab === "writing" ? writings.length : translations.length;
+  const activeItems = tab === "writing" ? writings : translations;
+  const realCount = activeItems.filter((x) => x.paperType !== "mock").length;
+  const mockCount = activeItems.filter((x) => x.paperType === "mock").length;
   const wDrafted = writings.filter((w) => drafts[w.id]?.text.trim()).length;
   const tDrafted = translations.filter((t) => drafts[t.id]?.text.trim()).length;
 
   const filteredWritings = useMemo(() => {
     return writings.filter((w) => {
-      if (filter === "latest18") return w.isLatest18;
+      if (filter === "real") return w.paperType !== "mock";
+      if (filter === "mock") return w.paperType === "mock";
       if (filter === "drafted") return Boolean(drafts[w.id]?.text.trim());
       if (filter === "bookmarked") return bookmarks.has(`w:${w.id}`);
       return true;
@@ -40,12 +43,17 @@ export function WritingListView({
 
   const filteredTranslations = useMemo(() => {
     return translations.filter((t) => {
-      if (filter === "latest18") return t.isLatest18;
+      if (filter === "real") return t.paperType !== "mock";
+      if (filter === "mock") return t.paperType === "mock";
       if (filter === "drafted") return Boolean(drafts[t.id]?.text.trim());
       if (filter === "bookmarked") return bookmarks.has(`t:${t.id}`);
       return true;
     });
   }, [bookmarks, drafts, filter, translations]);
+
+  const nextWriting = writings.find((w) => !drafts[w.id]?.text.trim()) || writings[0];
+  const nextTrans =
+    translations.find((t) => !drafts[t.id]?.text.trim()) || translations[0];
 
   return (
     <section>
@@ -54,11 +62,11 @@ export function WritingListView({
           <div className="hero-eyebrow">CET-6 Writing & Translation</div>
           <h1>
             {tab === "writing"
-              ? `六级作文真题 · ${writings.length} 套真题与高分范文`
-              : `六级段落翻译 · ${translations.length} 套汉译英与逐句精析`}
+              ? `六级写作 · ${realCount} 真题 + ${mockCount} 模拟`
+              : `六级段落翻译 · ${realCount} 真题 + ${mockCount} 模拟`}
           </h1>
           <p className="hero-desc">
-            完整覆盖 2023.06–2026.06 全部 {activeTotal} 套真题：写作配备 150–200 词实时计数、高分范文、参考译文与逐段解析；翻译配备中国文化/科技热词原文、参考英译与逐句拆解。
+            完整覆盖近三年 18 套真题与 6 套独立模拟卷：写作配备 150–200 词计数、高分句型模板、已用核心词检测与高分范文；翻译配备参考英译与逐句解析。
           </p>
         </div>
 
@@ -71,7 +79,7 @@ export function WritingListView({
               翻译草稿 <b>{tDrafted}/{translations.length}</b>
             </span>
           </div>
-          <div className="hero-actions">
+          <div className="hero-actions" style={{ gap: 8, flexWrap: "wrap" }}>
             <div className="filter-pills">
               <button
                 type="button"
@@ -88,6 +96,24 @@ export function WritingListView({
                 段落翻译 ({translations.length})
               </button>
             </div>
+            {tab === "writing" && nextWriting && (
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => onNavigate(`#/writing/${nextWriting.id}`)}
+              >
+                按顺序续写 →
+              </button>
+            )}
+            {tab === "translation" && nextTrans && (
+              <button
+                type="button"
+                className="btn primary"
+                onClick={() => onNavigate(`#/translation/${nextTrans.id}`)}
+              >
+                按顺序续译 →
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -96,11 +122,9 @@ export function WritingListView({
         <div className="filter-pills">
           {(
             [
-              { id: "all", label: `全部 (${activeTotal})` },
-              {
-                id: "latest18",
-                label: "近 6 考期 18 套",
-              },
+              { id: "all", label: `全部 (${activeItems.length})` },
+              { id: "real", label: `近三年真题 (${realCount})` },
+              { id: "mock", label: `独立模拟卷 (${mockCount})` },
               { id: "drafted", label: "已有草稿" },
               { id: "bookmarked", label: "收藏" },
             ] as const
@@ -142,8 +166,16 @@ export function WritingListView({
                       </span>
                     )}
                   </div>
-                  <span className={`badge ${draftWords > 0 ? "done" : "todo"} tabular`}>
-                    {draftWords > 0 ? `草稿 ${draftWords} 词` : "未练笔"}
+                  <span
+                    className={`badge ${
+                      draftWords > 0 ? "done" : w.paperType === "mock" ? "partial" : "todo"
+                    } tabular`}
+                  >
+                    {draftWords > 0
+                      ? `草稿 ${draftWords} 词`
+                      : w.paperType === "mock"
+                      ? "模拟卷"
+                      : "未练笔"}
                   </span>
                 </div>
                 <div className="pcard-sub">{w.enTitle}</div>
@@ -181,8 +213,16 @@ export function WritingListView({
                       </span>
                     )}
                   </div>
-                  <span className={`badge ${draftWords > 0 ? "done" : "todo"} tabular`}>
-                    {draftWords > 0 ? `草稿 ${draftWords} 词` : "未练笔"}
+                  <span
+                    className={`badge ${
+                      draftWords > 0 ? "done" : t.paperType === "mock" ? "partial" : "todo"
+                    } tabular`}
+                  >
+                    {draftWords > 0
+                      ? `草稿 ${draftWords} 词`
+                      : t.paperType === "mock"
+                      ? "模拟卷"
+                      : "未练笔"}
                   </span>
                 </div>
                 <div className="pcard-excerpt">{t.prompt}</div>

@@ -8,13 +8,8 @@ import {
   pct,
 } from "../lib/storage";
 import { isSpeechSupported, speakEnglish, stopSpeech } from "../lib/speech";
-import {
-  BookmarkIcon,
-  ClockIcon,
-  ExpandIcon,
-  HighlighterIcon,
-  VolumeIcon,
-} from "./Icons";
+import { BookmarkIcon, ClockIcon, ExpandIcon, HighlighterIcon, VolumeIcon } from "./Icons";
+import { InkCanvasSurface } from "./InkCanvasSurface";
 
 interface ReadingPracticeViewProps {
   passage: ReadingPassage;
@@ -30,6 +25,7 @@ interface ReadingPracticeViewProps {
   onSubmitPassage: (passageNo: number, answers: string[], score: number) => void;
   onNavigate: (hash: string) => void;
   onToast: (msg: string) => void;
+  embedded?: boolean;
 }
 
 export function ReadingPracticeView({
@@ -46,6 +42,7 @@ export function ReadingPracticeView({
   onSubmitPassage,
   onNavigate,
   onToast,
+  embedded = false,
 }: ReadingPracticeViewProps) {
   const [answers, setAnswers] = useState<Array<string | null>>(() =>
     passage.questions.map(() => null)
@@ -56,6 +53,7 @@ export function ReadingPracticeView({
   const [highlightMode, setHighlightMode] = useState(false);
   const [showParaNums, setShowParaNums] = useState(true);
   const [showZh, setShowZh] = useState(false);
+  const [eliminated, setEliminated] = useState<Record<string, boolean>>({});
   const [activeEvidenceIdx, setActiveEvidenceIdx] = useState<number | null>(null);
   const [speaking, setSpeaking] = useState(false);
   const [pendingRange, setPendingRange] = useState<TextHighlightRange | null>(null);
@@ -71,6 +69,7 @@ export function ReadingPracticeView({
     setShowHint(false);
     setExpanded(false);
     setShowZh(false);
+    setEliminated({});
     setActiveEvidenceIdx(null);
     setPendingRange(null);
     setElapsedSec(0);
@@ -341,6 +340,7 @@ export function ReadingPracticeView({
 
   return (
     <section>
+      {!embedded && (
       <div className="practice-head">
         <button
           type="button"
@@ -390,7 +390,9 @@ export function ReadingPracticeView({
           )}
         </div>
       </div>
+      )}
 
+      <InkCanvasSurface scopeKey={`read:${passage.no}`}>
       <div className="study-grid">
         <article className={`passage-card${expanded ? " expanded" : ""}`}>
           <div className="card-toolbar">
@@ -588,36 +590,63 @@ export function ReadingPracticeView({
                   </div>
                   <div className="q-opts">
                     {q.options.map((o) => {
+                      const eKey = `${q.n}:${o.k}`;
+                      const isElim = Boolean(eliminated[eKey]);
                       let cls = "opt";
                       if (!submitted) {
                         if (chosen === o.k) cls += " selected";
+                        if (isElim) cls += " eliminated";
                       } else {
                         if (o.k === q.answer) cls += " correct";
                         else if (o.k === chosen) cls += " wrong";
                       }
                       return (
-                        <button
-                          key={o.k}
-                          type="button"
-                          className={cls}
-                          disabled={submitted}
-                          onClick={() => {
-                            setShowHint(false);
-                            setAnswers((prev) => {
-                              const next = prev.slice();
-                              next[qi] = o.k;
-                              return next;
-                            });
-                          }}
-                        >
-                          <span className="opt-k">{o.k}</span>
-                          <span>
-                            {o.text}
-                            {showZh && o.zh && (
-                              <span className="opt-zh"> · {o.zh}</span>
-                            )}
-                          </span>
-                        </button>
+                        <div key={o.k} className="opt-wrap">
+                          <button
+                            type="button"
+                            className={cls}
+                            disabled={submitted}
+                            onContextMenu={(ev) => {
+                              if (submitted) return;
+                              ev.preventDefault();
+                              setEliminated((prev) => ({
+                                ...prev,
+                                [eKey]: !prev[eKey],
+                              }));
+                            }}
+                            onClick={() => {
+                              setShowHint(false);
+                              setAnswers((prev) => {
+                                const next = prev.slice();
+                                next[qi] = o.k;
+                                return next;
+                              });
+                            }}
+                          >
+                            <span className="opt-k">{o.k}</span>
+                            <span>
+                              {o.text}
+                              {showZh && o.zh && (
+                                <span className="opt-zh"> · {o.zh}</span>
+                              )}
+                            </span>
+                          </button>
+                          {!submitted && (
+                            <button
+                              type="button"
+                              className={`opt-strike-btn${isElim ? " active" : ""}`}
+                              title="排除/恢复该选项（也可右键选项）"
+                              onClick={() =>
+                                setEliminated((prev) => ({
+                                  ...prev,
+                                  [eKey]: !prev[eKey],
+                                }))
+                              }
+                            >
+                              ×
+                            </button>
+                          )}
+                        </div>
                       );
                     })}
                   </div>
@@ -699,6 +728,7 @@ export function ReadingPracticeView({
           )}
         </div>
       </div>
+      </InkCanvasSurface>
     </section>
   );
 }

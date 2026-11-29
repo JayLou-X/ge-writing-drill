@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import type { StudyStore, TranslationTask } from "../types/quiz";
 import { countEnglishWords, countSentences, formatDuration } from "../lib/storage";
 import { isSpeechSupported, speakEnglish, stopSpeech } from "../lib/speech";
+import { findUsedCet6Words } from "../lib/vocab";
 import { BookmarkIcon, ClockIcon, CopyIcon, VolumeIcon } from "./Icons";
+import { InkCanvasSurface } from "./InkCanvasSurface";
 
 interface TranslationPracticeViewProps {
   task: TranslationTask;
@@ -14,7 +16,32 @@ interface TranslationPracticeViewProps {
   onSaveDraft: (taskId: string, text: string) => void;
   onNavigate: (hash: string) => void;
   onToast: (msg: string) => void;
+  embedded?: boolean;
 }
+
+const TRANS_TEMPLATES = [
+  {
+    cat: "文化/历史",
+    lines: [
+      "dating back thousands of years / with a history of ...",
+      "be listed as intangible cultural heritage",
+    ],
+  },
+  {
+    cat: "发展/变化",
+    lines: [
+      "has witnessed remarkable strides in ...",
+      "play an indispensable role in promoting ...",
+    ],
+  },
+  {
+    cat: "句式转换",
+    lines: [
+      "不仅……而且…… → Not only does ..., but it also ...",
+      "随着……的发展 → With the rapid development of ...",
+    ],
+  },
+];
 
 export function TranslationPracticeView({
   task,
@@ -26,9 +53,11 @@ export function TranslationPracticeView({
   onSaveDraft,
   onNavigate,
   onToast,
+  embedded = false,
 }: TranslationPracticeViewProps) {
   const [draft, setDraft] = useState(store.drafts?.[task.id]?.text || "");
   const [showRef, setShowRef] = useState(true);
+  const [showTemplates, setShowTemplates] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [timerRunning, setTimerRunning] = useState(false);
   const [speaking, setSpeaking] = useState(false);
@@ -54,6 +83,7 @@ export function TranslationPracticeView({
 
   const wordCount = useMemo(() => countEnglishWords(draft), [draft]);
   const sentenceCount = useMemo(() => countSentences(draft), [draft]);
+  const usedCoreWords = useMemo(() => findUsedCet6Words(draft), [draft]);
 
   const handleDraftChange = (val: string) => {
     setDraft(val);
@@ -74,6 +104,7 @@ export function TranslationPracticeView({
 
   return (
     <section>
+      {!embedded && (
       <div className="practice-head">
         <button
           type="button"
@@ -126,7 +157,9 @@ export function TranslationPracticeView({
           )}
         </div>
       </div>
+      )}
 
+      <InkCanvasSurface scopeKey={`translation:${task.id}`}>
       <div className="writing-grid">
         <div className="writing-left">
           <div className="quiz-card">
@@ -185,7 +218,42 @@ export function TranslationPracticeView({
               >
                 清空草稿
               </button>
+              <button
+                type="button"
+                className={`btn small${showTemplates ? " active-toggle" : ""}`}
+                onClick={() => setShowTemplates((v) => !v)}
+              >
+                {showTemplates ? "收起高频表达" : "汉译英表达速查"}
+              </button>
             </div>
+
+            {usedCoreWords.length > 0 && (
+              <div className="used-vocab-row">
+                <span className="practice-meta tabular">
+                  已用六级核心词 ({usedCoreWords.length})：
+                </span>
+                {usedCoreWords.slice(0, 12).map((w) => (
+                  <span key={w.id} className="tag-badge" title={w.meaning}>
+                    {w.term}
+                  </span>
+                ))}
+              </div>
+            )}
+
+            {showTemplates && (
+              <div className="phrase-drawer">
+                {TRANS_TEMPLATES.map((grp) => (
+                  <div key={grp.cat} className="phrase-grp">
+                    <strong>{grp.cat}：</strong>
+                    {grp.lines.map((ln) => (
+                      <div key={ln} className="phrase-line">
+                        {ln}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
@@ -267,6 +335,7 @@ export function TranslationPracticeView({
           )}
         </div>
       </div>
+      </InkCanvasSurface>
     </section>
   );
 }
