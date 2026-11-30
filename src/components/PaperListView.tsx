@@ -5,6 +5,7 @@ import { computePaperProgress, computeStudyStreak, estimateCet6Readiness, pct } 
 import type { Cet6PaperMeta, StudyStore } from "../types/quiz";
 import {
   BookIcon,
+  ChevronDownIcon,
   FlameIcon,
   GridIcon,
   HeadphonesIcon,
@@ -302,6 +303,7 @@ export function PaperListView({
           <span className="archive-summary-meta tabular">
             {summaryText || "展开后自定义摘要内容"}
           </span>
+          <ChevronDownIcon className="archive-summary-chevron" aria-hidden="true" />
         </summary>
         {summaryCustomizeOpen && (
         <div className="archive-summary-customize">
@@ -508,7 +510,10 @@ export function PaperListView({
       </details>
 
       <details className="archive-shortcuts">
-        <summary className="archive-summary-toggle">专项与复盘入口</summary>
+        <summary className="archive-summary-toggle">
+          <span>专项与复盘入口</span>
+          <ChevronDownIcon className="archive-summary-chevron" aria-hidden="true" />
+        </summary>
       <div className="scenario-grid" aria-label="多场景备考快捷入口">
         <div className="scenario-card" onClick={() => onNavigate(papers[0] ? `#/paper/${papers[0].paperKey}` : "#/mock")}>
           <div className="scenario-head">
