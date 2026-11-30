@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import { CET6_BANK } from "../data";
 import { computePaperProgress, computeStudyStreak, estimateCet6Readiness, pct } from "../lib/storage";
 import type { Cet6PaperMeta, StudyStore } from "../types/quiz";
@@ -37,6 +38,36 @@ type PaperFilter =
 
 type StatusFilter = "all" | "todo" | "progress" | "done" | "starred";
 type ViewMode = "grid" | "list";
+type SummaryMetric = "score" | "today" | "streak" | "week" | "writing" | "exam";
+
+const DEFAULT_CET6_EXAM_DATE = "2026-12-12"; // NEEA: https://cet.neea.cn/html1/report/2609/1-1.htm
+const SUMMARY_METRICS_KEY = "cet6-home-summary-metrics-v1";
+const SUMMARY_METRICS: Array<{ id: SummaryMetric; label: string }> = [
+  { id: "score", label: "估算成绩与目标分" },
+  { id: "today", label: "今日刷题" },
+  { id: "streak", label: "连续学习天数" },
+  { id: "week", label: "近 7 天题量" },
+  { id: "writing", label: "写译完成篇数" },
+  { id: "exam", label: "距考试天数" },
+];
+
+function loadSummaryMetrics(): SummaryMetric[] {
+  try {
+    const saved = window.localStorage.getItem(SUMMARY_METRICS_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved) as unknown;
+      if (Array.isArray(parsed)) {
+        const valid = parsed.filter((id): id is SummaryMetric =>
+          SUMMARY_METRICS.some((metric) => metric.id === id)
+        );
+        return valid.length ? valid : ["score", "today", "streak"];
+      }
+    }
+  } catch {
+    // Keep the default summary if storage is unavailable or malformed.
+  }
+  return ["score", "today", "streak"];
+}
 
 export function PaperListView({
   papers,
@@ -51,7 +82,46 @@ export function PaperListView({
   const [filter, setFilter] = useState<PaperFilter>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [search, setSearch] = useState("");
-  const [viewMode, setViewMode] = useState<ViewMode>("grid");
+  const [viewMode, setViewMode] = useState<ViewMode>("list");
+  const [sessionFilter, setSessionFilter] = useState<string | null>(null);
+  const [summaryMetrics, setSummaryMetrics] = useState<SummaryMetric[]>(loadSummaryMetrics);
+  const [summaryCustomizeOpen, setSummaryCustomizeOpen] = useState(false);
+  const summaryDetailsRef = useRef<HTMLDetailsElement | null>(null);
+  const summaryLongPressTimerRef = useRef<number | null>(null);
+  const summaryLongPressTriggeredRef = useRef(false);
+
+  const clearSummaryLongPress = useCallback(() => {
+    if (summaryLongPressTimerRef.current !== null) {
+      window.clearTimeout(summaryLongPressTimerRef.current);
+      summaryLongPressTimerRef.current = null;
+    }
+  }, []);
+
+  const startSummaryLongPress = useCallback((ev: ReactPointerEvent<HTMLElement>) => {
+    if (ev.pointerType === "mouse" && ev.button !== 0) return;
+    clearSummaryLongPress();
+    summaryLongPressTriggeredRef.current = false;
+    summaryLongPressTimerRef.current = window.setTimeout(() => {
+      summaryLongPressTriggeredRef.current = true;
+      if (summaryDetailsRef.current) summaryDetailsRef.current.open = true;
+      setSummaryCustomizeOpen(true);
+    }, 550);
+  }, [clearSummaryLongPress]);
+
+  const suppressLongPressToggle = useCallback((ev: ReactMouseEvent<HTMLElement>) => {
+    if (!summaryLongPressTriggeredRef.current) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    summaryLongPressTriggeredRef.current = false;
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SUMMARY_METRICS_KEY, JSON.stringify(summaryMetrics));
+    } catch {
+      // Keep the current summary for this session if storage is unavailable.
+    }
+  }, [summaryMetrics]);
 
   const bookmarkSet = useMemo(() => new Set(store.bookmarks || []), [store.bookmarks]);
 
@@ -63,6 +133,25 @@ export function PaperListView({
     () => papers.filter((p) => p.paperType === "mock"),
     [papers]
   );
+
+  const examYears = useMemo(
+    () => Array.from(new Set(realPapers.map((p) => p.year))).sort((a, b) => b - a),
+    [realPapers]
+  );
+
+  const examSessions = useMemo(() => {
+    const groups = new Map<string, { year: number; month: number; count: number }>();
+    for (const paper of realPapers) {
+      const key = `${paper.year}-${String(paper.month).padStart(2, "0")}`;
+      const existing = groups.get(key);
+      groups.set(key, existing
+        ? { ...existing, count: existing.count + 1 }
+        : { year: paper.year, month: paper.month, count: 1 });
+    }
+    return Array.from(groups.values()).sort((a, b) =>
+      b.year - a.year || b.month - a.month
+    );
+  }, [realPapers]);
 
   const progressByKey = useMemo(() => {
     const map = new Map<string, ReturnType<typeof computePaperProgress>>();
@@ -84,6 +173,10 @@ export function PaperListView({
       ) {
         return false;
       }
+      if (sessionFilter) {
+        const key = `${p.year}-${String(p.month).padStart(2, "0")}`;
+        if (p.paperType === "mock" || key !== sessionFilter) return false;
+      }
 
       const prog = progressByKey.get(p.paperKey);
       if (statusFilter === "todo" && prog?.isStarted) return false;
@@ -97,7 +190,7 @@ export function PaperListView({
       }
       return true;
     });
-  }, [bookmarkSet, filter, papers, progressByKey, search, statusFilter]);
+  }, [bookmarkSet, filter, papers, progressByKey, search, sessionFilter, statusFilter]);
 
   const stats = useMemo(() => {
     const doneListening = Object.keys(store.listening).length;
@@ -121,12 +214,27 @@ export function PaperListView({
   const goalScore = store.goalScore || 500;
   const dailyGoal = store.dailyGoal || 30;
   const examDate = store.examDate || "";
+  const effectiveExamDate = examDate || DEFAULT_CET6_EXAM_DATE;
   const daysLeft = useMemo(() => {
-    if (!examDate) return null;
-    const target = new Date(`${examDate}T09:00:00`).getTime();
+    const target = new Date(`${effectiveExamDate}T15:00:00+08:00`).getTime();
     if (Number.isNaN(target)) return null;
     return Math.ceil((target - Date.now()) / (24 * 3600 * 1000));
-  }, [examDate]);
+  }, [effectiveExamDate]);
+
+  const summaryMetricValues: Record<SummaryMetric, string> = {
+    score: readiness.estimatedScore !== null
+      ? `估分 ${readiness.estimatedScore}/710 · 目标 ${goalScore}`
+      : `估分待测 · 目标 ${goalScore}`,
+    today: `今日 ${streak.todayQuestions}/${dailyGoal} 题`,
+    streak: `连学 ${streak.streakDays} 天`,
+    week: `近7天 ${streak.weekQuestions} 题`,
+    writing: `写译 ${readiness.writingDoneCount} 篇`,
+    exam: daysLeft !== null && daysLeft >= 0 ? `距考试 ${daysLeft} 天` : "本次考试已过",
+  };
+  const summaryText = SUMMARY_METRICS
+    .filter((metric) => summaryMetrics.includes(metric.id))
+    .map((metric) => summaryMetricValues[metric.id])
+    .join(" · ");
 
   const scorePct = readiness.estimatedScore !== null
     ? Math.min(100, Math.max(8, pct(readiness.estimatedScore, goalScore)))
@@ -142,14 +250,94 @@ export function PaperListView({
 
   return (
     <section>
+      <header className="archive-intro">
+        <div className="hero-eyebrow">CET-6 · 2023.12—2026.06</div>
+        <div className="archive-heading-row">
+          <div className="archive-heading-copy">
+            <div>
+              <h1>六级真题</h1>
+              <p className="hero-desc">
+                {realPapers.length} 套近三年真题 · {mockPapers.length} 套独立模拟卷 · {stats.totalListen} 套原声听力
+              </p>
+            </div>
+            <ExamCountdown examDate={effectiveExamDate} />
+          </div>
+          <div className="archive-intro-actions">
+            {store.lastVisited && (
+              <button type="button" className="btn primary" onClick={() => onNavigate(store.lastVisited!.hash)}>
+                继续上次：{store.lastVisited.label}
+              </button>
+            )}
+            {!store.lastVisited && papers[0] && (
+              <button type="button" className="btn primary" onClick={() => onNavigate(`#/paper/${papers[0].paperKey}`)}>
+                开始刷 {papers[0].shortTitle}
+              </button>
+            )}
+            <button type="button" className="btn" onClick={() => onNavigate("#/mock")}>125m 模考</button>
+            <button type="button" className="btn" onClick={() => onNavigate("#/vocab")}>词汇 {vocabCount}</button>
+          </div>
+        </div>
+      </header>
+
+      <details
+        ref={summaryDetailsRef}
+        className="archive-summary"
+        onToggle={(ev) => {
+          if (!ev.currentTarget.open) setSummaryCustomizeOpen(false);
+        }}
+      >
+        <summary
+          className="archive-summary-toggle"
+          title="轻点展开学习状态，长按自定义摘要内容"
+          onPointerDown={startSummaryLongPress}
+          onPointerUp={clearSummaryLongPress}
+          onPointerCancel={clearSummaryLongPress}
+          onPointerLeave={clearSummaryLongPress}
+          onClickCapture={suppressLongPressToggle}
+          onContextMenu={(ev) => {
+            if (summaryLongPressTriggeredRef.current) ev.preventDefault();
+          }}
+        >
+          <span>学习状态</span>
+          <span className="archive-summary-meta tabular">
+            {summaryText || "展开后自定义摘要内容"}
+          </span>
+        </summary>
+        {summaryCustomizeOpen && (
+        <div className="archive-summary-customize">
+          <div className="archive-summary-customize-heading">
+            <strong>摘要显示</strong>
+            <span>可多选，设置会保存在本机</span>
+            <button type="button" className="btn small" onClick={() => setSummaryCustomizeOpen(false)}>
+              完成
+            </button>
+          </div>
+          <div className="archive-summary-options" role="group" aria-label="自定义学习状态摘要">
+            {SUMMARY_METRICS.map((metric) => (
+              <label key={metric.id} className="archive-summary-option">
+                <input
+                  type="checkbox"
+                  checked={summaryMetrics.includes(metric.id)}
+                  onChange={() =>
+                    setSummaryMetrics((current) =>
+                      current.includes(metric.id)
+                        ? current.filter((id) => id !== metric.id)
+                        : [...current, metric.id]
+                    )
+                  }
+                />
+                <span>{metric.label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+        )}
       <div className="home-bento">
         <div className="home-hero-card">
-          <div className="hero-eyebrow">
-            CET-6 WORKSPACE · 2023.12–2026.06 ({realPapers.length} Real + {mockPapers.length} Mock)
-          </div>
-          <h1>大学英语六级全真与模拟工作台</h1>
+          <div className="hero-eyebrow">真题 · 模拟卷</div>
+          <h1>六级练习</h1>
           <p className="hero-desc">
-            完整收录近三年 {realPapers.length} 套真题与 {mockPapers.length} 套独立模拟卷（共 {papers.length} 套试卷 · {stats.totalListen} 套原声 .m4a 听力 · {vocabCount} 核心词汇），兼顾按套精练、跨套专项突破、125m 计时模考与多品牌手写笔批注。
+            按套完成听力、阅读、写作与翻译。练习进度和手写批注会自动保存。
           </p>
 
           <div className="hero-actions" style={{ marginTop: 14 }}>
@@ -217,6 +405,13 @@ export function PaperListView({
               <FlameIcon />
               <span>连学 {streak.streakDays} 天</span>
             </span>
+          </div>
+
+          <div className="archive-progress-counts tabular" aria-label="各类练习完成情况">
+            <span>听力 <b>{stats.doneListening}/{stats.totalListen}</b></span>
+            <span>选词与长篇 <b>{stats.doneMatching + stats.doneCloze}/{papers.length * 2}</b></span>
+            <span>仔细阅读 <b>{stats.doneReading}/{papers.length * 2}</b></span>
+            <span>词汇 <b>{stats.vocabDone}/{vocabCount}</b></span>
           </div>
 
           <div className="dash-bar-wrap" title={`距目标 ${goalScore} 分`}>
@@ -288,7 +483,7 @@ export function PaperListView({
               <input
                 type="date"
                 className="date-input"
-                value={examDate}
+                value={effectiveExamDate}
                 onChange={(ev) => onUpdateGoal(goalScore, ev.target.value)}
               />
             </label>
@@ -310,7 +505,10 @@ export function PaperListView({
           )}
         </aside>
       </div>
+      </details>
 
+      <details className="archive-shortcuts">
+        <summary className="archive-summary-toggle">专项与复盘入口</summary>
       <div className="scenario-grid" aria-label="多场景备考快捷入口">
         <div className="scenario-card" onClick={() => onNavigate(papers[0] ? `#/paper/${papers[0].paperKey}` : "#/mock")}>
           <div className="scenario-head">
@@ -359,7 +557,54 @@ export function PaperListView({
           </div>
         </div>
       </div>
+      </details>
 
+      <div className="paper-archive-layout">
+        <aside className="paper-index-nav" aria-label="按考期浏览">
+          <div className="paper-index-kicker">考期索引</div>
+          <button
+            type="button"
+            className={`paper-index-all${!sessionFilter && filter === "all" ? " active" : ""}`}
+            onClick={() => { setFilter("all"); setSessionFilter(null); }}
+          >
+            <span>全部试卷</span><span className="tabular">{papers.length}</span>
+          </button>
+          {examYears.map((year) => (
+            <div className="paper-index-year" key={year}>
+              <button
+                type="button"
+                className={`paper-index-year-button${!sessionFilter && filter === String(year) ? " active" : ""}`}
+                onClick={() => { setFilter(String(year) as PaperFilter); setSessionFilter(null); }}
+              >
+                <span>{year}</span><span className="tabular">{realPapers.filter((p) => p.year === year).length}</span>
+              </button>
+              <div className="paper-index-sessions">
+                {examSessions.filter((session) => session.year === year).map((session) => {
+                  const key = `${session.year}-${String(session.month).padStart(2, "0")}`;
+                  return (
+                    <button
+                      type="button"
+                      key={key}
+                      className={`paper-index-session${sessionFilter === key ? " active" : ""}`}
+                      onClick={() => { setFilter(String(session.year) as PaperFilter); setSessionFilter(key); }}
+                    >
+                      <span>{session.month}月</span><span className="tabular">{session.count}套</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+          <button
+            type="button"
+            className={`paper-index-year-button paper-index-mock${filter === "mock" && !sessionFilter ? " active" : ""}`}
+            onClick={() => { setFilter("mock"); setSessionFilter(null); }}
+          >
+            <span>模拟卷</span><span className="tabular">{mockPapers.length}</span>
+          </button>
+        </aside>
+
+        <main className="paper-archive-main">
       <div className="workspace-controls">
         <div className="workspace-top-row">
           <div className="search-box compact-search">
@@ -399,6 +644,8 @@ export function PaperListView({
               className={`theme-btn${viewMode === "grid" ? " active" : ""}`}
               onClick={() => setViewMode("grid")}
               title="卡片网格视图"
+              aria-label="卡片网格视图"
+              aria-pressed={viewMode === "grid"}
             >
               <GridIcon />
             </button>
@@ -407,13 +654,15 @@ export function PaperListView({
               className={`theme-btn${viewMode === "list" ? " active" : ""}`}
               onClick={() => setViewMode("list")}
               title="紧凑列表视图"
+              aria-label="紧凑列表视图"
+              aria-pressed={viewMode === "list"}
             >
               <ListIcon />
             </button>
           </div>
         </div>
 
-        <div className="filter-bar" style={{ marginBottom: 14 }}>
+        <div className="filter-bar archive-type-row" style={{ marginBottom: 14 }}>
           <div className="filter-pills" role="tablist" aria-label="按考期与类型筛选">
             {(
               [
@@ -424,17 +673,13 @@ export function PaperListView({
                   id: "audio",
                   label: `含独立音频 (${papers.filter((p) => p.hasAudio).length})`,
                 },
-                { id: "2026", label: "2026" },
-                { id: "2025", label: "2025" },
-                { id: "2024", label: "2024" },
-                { id: "2023", label: "2023" },
               ] as const
             ).map((f) => (
               <button
                 key={f.id}
                 type="button"
                 className={`fpill${filter === f.id ? " active" : ""}`}
-                onClick={() => setFilter(f.id)}
+                onClick={() => { setFilter(f.id); setSessionFilter(null); }}
               >
                 {f.label}
               </button>
@@ -453,6 +698,7 @@ export function PaperListView({
             className="btn small"
             onClick={() => {
               setFilter("all");
+              setSessionFilter(null);
               setStatusFilter("all");
               setSearch("");
             }}
@@ -475,12 +721,17 @@ export function PaperListView({
 
             return (
               <div key={p.paperKey} className={`pcard paper-card${viewMode === "list" ? " list-row" : ""}`}>
-                <div className="pcard-top">
+                <div className="pcard-top paper-archive-row-head">
                   <div className="pcard-index">
                     <span className="pcard-num tabular">
                       {String(p.no).padStart(2, "0")}
                     </span>
-                    <span className="pcard-label">{p.title}</span>
+                    <div>
+                      <span className="pcard-label">第{p.setNo}套</span>
+                      <span className="paper-archive-date tabular">
+                        {p.paperType === "mock" ? "独立模拟卷" : `${p.year}年${p.month}月`}
+                      </span>
+                    </div>
                   </div>
                   <div className="pcard-badges">
                     {p.paperType === "mock" ? (
@@ -509,6 +760,11 @@ export function PaperListView({
                   <span className="practice-meta tabular">{prog.doneParts}/7</span>
                 </div>
 
+                <details className="paper-archive-details">
+                  <summary>
+                    <span>专项入口</span>
+                    <span className="tabular">7 项</span>
+                  </summary>
                 <div className="paper-links">
                   {p.listeningId ? (
                     <button
@@ -581,6 +837,7 @@ export function PaperListView({
                     翻译{tDone ? " ✓" : ""}
                   </button>
                 </div>
+                </details>
 
                 <div className="paper-foot" style={{ gap: 8 }}>
                   <button
@@ -603,6 +860,66 @@ export function PaperListView({
           })}
         </div>
       )}
+        </main>
+      </div>
     </section>
+  );
+}
+
+function ExamCountdown({ examDate }: { examDate: string }) {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const targetTime = new Date(`${examDate}T15:00:00+08:00`).getTime();
+  const endTime = targetTime + 2 * 60 * 60 * 1000 + 25 * 60 * 1000;
+  const remaining = targetTime - now;
+  const [year, month, day] = examDate.split("-");
+  const dateLabel = `${year}.${month}.${day}`;
+
+  if (!Number.isFinite(targetTime)) {
+    return <div className="archive-countdown is-past">请设置考试日期</div>;
+  }
+
+  const phase = now < targetTime ? "upcoming" : now < endTime ? "running" : "finished";
+  const safeRemaining = Math.max(0, remaining);
+  const days = Math.floor(safeRemaining / 86_400_000);
+  const hours = Math.floor((safeRemaining % 86_400_000) / 3_600_000);
+  const minutes = Math.floor((safeRemaining % 3_600_000) / 60_000);
+  const seconds = Math.floor((safeRemaining % 60_000) / 1000);
+  const clock = [hours, minutes, seconds].map((part) => String(part).padStart(2, "0")).join(":");
+
+  return (
+    <div
+      className={`archive-countdown${phase === "finished" ? " is-past" : ""}`}
+      role="timer"
+      aria-label={
+        phase === "upcoming"
+          ? `距离六级笔试还有${days}天${clock}，${dateLabel}北京时间15点开考`
+          : phase === "running"
+          ? "六级笔试正在进行"
+          : "本次六级笔试已结束"
+      }
+      title="开考时间按北京时间 UTC+8 计算"
+    >
+      <div className="archive-countdown-value">
+        {phase === "upcoming" ? (
+          <>
+            <span className="archive-countdown-days">{days}<small>天</small></span>
+            <time className="archive-countdown-clock">{clock}</time>
+          </>
+        ) : (
+          <span className="archive-countdown-phase">
+            {phase === "running" ? "考试进行中" : "本次考试已结束"}
+          </span>
+        )}
+      </div>
+      <span className="archive-countdown-label">
+        六级笔试 · <time dateTime={`${examDate}T15:00:00+08:00`}>{Number(month)}月{Number(day)}日 15:00</time>
+      </span>
+    </div>
   );
 }

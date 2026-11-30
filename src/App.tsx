@@ -45,7 +45,6 @@ import {
   saveTypography,
 } from "./lib/storage";
 import { MobileBottomNav, TopBar } from "./components/TopBar";
-import { BrandEmblem } from "./components/Icons";
 import { CommandPalette } from "./components/CommandPalette";
 import { StudyTimerWidget } from "./components/StudyTimerWidget";
 import { TypographyPopover } from "./components/TypographyPopover";
@@ -1097,70 +1096,13 @@ export function App() {
       />
       <main className="app-main">{renderView()}</main>
       <footer className="app-footer">
-        <div className="footer-card">
-          <div className="footer-brand">
-            <div className="footer-brand-row">
-              <span className="footer-emblem">
-                <BrandEmblem />
-              </span>
-              <strong>CET-6 六级刷题台</strong>
-              <span className="footer-status-pill">
-                <span className="footer-dot" aria-hidden="true" />
-                <span>本地离线自动保存</span>
-              </span>
-            </div>
-            <p className="footer-spec">
-              2023.12–2026.06 · 18套真题 + 6套模拟 · 18原声听力 · 2,487核心词汇 · 跨品牌手写笔批注
-            </p>
-          </div>
-
-          <nav className="footer-links" aria-label="底部快捷导航">
-            <button type="button" className="footer-link-pill" onClick={() => navigate("#/")}>
-              套卷中心
-            </button>
-            <button type="button" className="footer-link-pill" onClick={() => navigate("#/listening")}>
-              听力精听
-            </button>
-            <button type="button" className="footer-link-pill" onClick={() => navigate("#/vocab")}>
-              词汇中心
-            </button>
-            <button type="button" className="footer-link-pill" onClick={() => navigate("#/mock")}>
-              整卷模考
-            </button>
-            <button type="button" className="footer-link-pill" onClick={() => navigate("#/wrong")}>
-              错题本
-            </button>
-            <button type="button" className="footer-link-pill" onClick={() => navigate("#/bank")}>
-              题库同步
-            </button>
-          </nav>
-
-          <div className="footer-actions">
-            <button
-              type="button"
-              className="footer-action-chip"
-              onClick={() => setPaletteOpen(true)}
-            >
-              <kbd className="kbd-hint">⌘K</kbd>
-              <span>全局速搜</span>
-            </button>
-            <button
-              type="button"
-              className="footer-action-chip"
-              onClick={handleToggleFocus}
-            >
-              <kbd className="kbd-hint">Alt+Z</kbd>
-              <span>{focusMode ? "退出专注" : "专注"}</span>
-            </button>
-            <button
-              type="button"
-              className="footer-action-chip"
-              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            >
-              <span>回到顶部 ↑</span>
-            </button>
-          </div>
-        </div>
+        <button
+          type="button"
+          className="footer-back-to-top"
+          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        >
+          回到顶部 <span aria-hidden="true">↑</span>
+        </button>
       </footer>
       <MobileBottomNav
         route={route}

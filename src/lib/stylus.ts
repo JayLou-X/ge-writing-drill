@@ -125,8 +125,8 @@ export interface MinimalPointerSample {
 }
 
 /**
- * Multi-signal cross-brand stylus detection covering Apple Pencil, Huawei M-Pencil,
- * Xiaomi Focus/Smart Pen, Honor/OPPO/vivo styluses, Surface Pen, and Android USI/EMR browsers.
+ * Heuristic touch diagnostics for stylus-like signals. Never use this result to
+ * enable automatic writing because fingers can report the same contact signals.
  */
 export function detectCrossBrandPen(e: MinimalPointerSample): {
   isPen: boolean;
@@ -217,9 +217,11 @@ export function resolvePointerAction(
   detection: ReturnType<typeof detectCrossBrandPen>;
 } {
   const detection = detectCrossBrandPen(e);
+  const isNativePen = e.pointerType === "pen";
+  const isPrimaryTouch = e.pointerType === "touch" && e.isPrimary !== false;
 
   if (prefs.tool === "cursor") {
-    if (prefs.autoPenWrite && detection.isPen) {
+    if (prefs.autoPenWrite && isNativePen) {
       return {
         shouldDraw: true,
         effectiveTool: isEraserBarrelPressed(e) ? "eraser" : prefs.lastDrawTool,
@@ -234,18 +236,23 @@ export function resolvePointerAction(
     : prefs.tool;
 
   if (prefs.inputMode === "all-input") {
-    return { shouldDraw: true, effectiveTool: tool, detection };
+    const canDraw = isNativePen || e.pointerType === "mouse" || isPrimaryTouch;
+    return {
+      shouldDraw: canDraw,
+      effectiveTool: canDraw ? tool : null,
+      detection,
+    };
   }
 
   if (prefs.inputMode === "compat-touch") {
-    if (e.pointerType === "pen" || (e.pointerType === "touch" && e.isPrimary !== false)) {
+    if (isNativePen || isPrimaryTouch) {
       return { shouldDraw: true, effectiveTool: tool, detection };
     }
     return { shouldDraw: false, effectiveTool: null, detection };
   }
 
-  // smart-pen mode: pen + heuristic cross-brand pen + desktop mouse when user explicitly picked a draw tool
-  if (detection.isPen || e.pointerType === "mouse") {
+  // Smart-pen mode never infers a pen from touch size or pressure because fingers share those signals.
+  if (isNativePen || e.pointerType === "mouse") {
     return { shouldDraw: true, effectiveTool: tool, detection };
   }
 
@@ -257,6 +264,7 @@ export function diagnoseStylusEvent(
   coalescedCount = 1
 ): StylusTelemetry {
   const d = detectCrossBrandPen(e);
+  const isNativePen = e.pointerType === "pen";
   return {
     pointerType: e.pointerType || "unknown",
     pressure: Number(e.pressure ?? 0),
@@ -267,16 +275,24 @@ export function diagnoseStylusEvent(
     twist: Number(e.twist ?? 0),
     tangentialPressure: Number(e.tangentialPressure ?? 0),
     isPrimary: e.isPrimary !== false,
-    isPenDetected: d.isPen,
-    detectionLayer: d.isPen
-      ? d.layer === "native-pen"
-        ? "native-pen"
-        : "cross-brand-heuristic"
+    isPenDetected: isNativePen,
+    detectionLayer: isNativePen
+      ? "native-pen"
       : e.pointerType === "touch"
-      ? "compat-touch"
+      ? d.isPen
+        ? "cross-brand-heuristic"
+        : "compat-touch"
       : "ignored",
-    brandHint: d.brandHint,
-    reason: d.reason,
+    brandHint: isNativePen
+      ? d.brandHint
+      : e.pointerType === "touch" && d.isPen
+      ? "触控信号与被动笔相似，已切换兼容模式后才能书写"
+      : d.brandHint,
+    reason: isNativePen
+      ? d.reason
+      : e.pointerType === "touch" && d.isPen
+      ? `${d.reason}；当前按手指触控处理`
+      : d.reason,
     coalescedCount,
   };
 }
